@@ -1,0 +1,65 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasOne;
+
+class Post extends Model
+{
+    use HasFactory;
+
+    protected $fillable = [
+        'user_id',
+        'source',
+        'source_id',
+        'author_name',
+        'content',
+        'posted_at',
+        'ai_signal',
+        'ai_budget_min',
+        'ai_budget_max',
+        'ai_locations',
+        'ai_unit_type',
+        'ai_urgency',
+        'ai_score',
+        'ai_profile',
+        'ai_classified_at',
+        'is_demo',
+    ];
+
+    protected function casts(): array
+    {
+        return [
+            'posted_at' => 'datetime',
+            'ai_classified_at' => 'datetime',
+            'ai_locations' => 'array',
+            'ai_budget_min' => 'integer',
+            'ai_budget_max' => 'integer',
+            'ai_score' => 'integer',
+            'is_demo' => 'boolean',
+        ];
+    }
+
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
+
+    public function lead(): HasOne
+    {
+        return $this->hasOne(Lead::class);
+    }
+
+    public function isClassified(): bool
+    {
+        return $this->ai_signal !== 'unclassified';
+    }
+
+    public function isBuyerSignal(): bool
+    {
+        return $this->ai_signal === 'buyer';
+    }
+}

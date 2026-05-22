@@ -1,0 +1,167 @@
+<?php
+
+use App\Actions\DraftOutreachAction;
+use App\Models\Lead;
+use App\Models\Post;
+use Livewire\Attributes\Locked;
+use Livewire\Component;
+
+new class extends Component {
+    #[Locked]
+    public Post $post;
+
+    public bool $drafting = false;
+    public bool $showDraft = false;
+    public string $draftedMessage = '';
+
+    public function mount(Post $post): void
+    {
+        $this->post = $post;
+
+        if ($post->lead && $post->lead->drafted_message) {
+            $this->draftedMessage = $post->lead->drafted_message;
+            $this->showDraft = true;
+        }
+    }
+
+    public function draft(DraftOutreachAction $action): void
+    {
+        $this->drafting = true;
+
+        try {
+            $lead = $action->execute($this->post);
+            $this->draftedMessage = $lead->drafted_message ?? '';
+            $this->showDraft = true;
+            $this->post->refresh();
+        } catch (\Throwable $e) {
+            $this->draftedMessage = 'Error: '.$e->getMessage();
+            $this->showDraft = true;
+        } finally {
+            $this->drafting = false;
+        }
+    }
+
+    public function updateStatus(string $status): void
+    {
+        $lead = Lead::firstOrCreate(
+            ['post_id' => $this->post->id],
+            ['status' => 'new'],
+        );
+        $lead->update(['status' => $status]);
+        $this->post->refresh();
+    }
+};
+?>
+
+<div class="bg-white rounded-xl border border-gray-200 p-5 hover:border-gray-300 transition">
+    <div class="flex items-start justify-between gap-4">
+        {{-- Post content --}}
+        <div class="flex-1 min-w-0">
+            <div class="flex items-center gap-2 mb-2 flex-wrap">
+                <span class="font-semibold text-gray-900 text-sm">{{ $post->author_name }}</span>
+                <span class="text-gray-400 text-xs">·</span>
+                <span class="text-gray-400 text-xs">{{ $post->posted_at->diffForHumans() }}</span>
+                <span class="text-gray-400 text-xs">·</span>
+                <span class="text-gray-400 text-xs">{{ match($post->source) { 'form' => 'Submitted', 'twitter' => 'Twitter/X', default => 'Demo' } }}</span>
+            </div>
+
+            <p class="text-gray-700 text-sm leading-relaxed mb-3">{{ $post->content }}</p>
+
+            {{-- AI tags --}}
+            @if($post->isClassified())
+                <div class="flex flex-wrap gap-2 text-xs">
+                    @foreach(($post->ai_locations ?? []) as $loc)
+                        <span class="bg-blue-50 text-blue-700 px-2 py-0.5 rounded-full">{{ $loc }}</span>
+                    @endforeach
+
+                    @if($post->ai_unit_type)
+                        <span class="bg-purple-50 text-purple-700 px-2 py-0.5 rounded-full">{{ strtoupper($post->ai_unit_type) }}</span>
+                    @endif
+
+                    @if($post->ai_budget_min || $post->ai_budget_max)
+                        <span class="bg-green-50 text-green-700 px-2 py-0.5 rounded-full">
+                            @if($post->ai_budget_min && $post->ai_budget_max)
+                                ₱{{ number_format($post->ai_budget_min / 1000000, 1) }}M – ₱{{ number_format($post->ai_budget_max / 1000000, 1) }}M
+                            @elseif($post->ai_budget_max)
+                                Up to ₱{{ number_format($post->ai_budget_max / 1000000, 1) }}M
+                            @else
+                                From ₱{{ number_format($post->ai_budget_min / 1000000, 1) }}M
+                            @endif
+                        </span>
+                    @endif
+
+                    @if($post->ai_urgency)
+                        <span class="{{ match($post->ai_urgency) { 'high' => 'bg-red-50 text-red-700', 'medium' => 'bg-yellow-50 text-yellow-700', default => 'bg-gray-50 text-gray-500' } }} px-2 py-0.5 rounded-full">
+                            {{ ucfirst($post->ai_urgency) }} urgency
+                        </span>
+                    @endif
+                </div>
+            @endif
+
+            @if($post->ai_profile)
+                <p class="text-xs text-gray-400 mt-2 italic">{{ $post->ai_profile }}</p>
+            @endif
+        </div>
+
+        {{-- Score badge --}}
+        <div class="flex-shrink-0 text-center">
+            @php
+                $score = $post->ai_score;
+                $badgeColor = $score >= 80
+                    ? 'bg-green-100 text-green-800'
+                    : ($score >= 60
+                        ? 'bg-yellow-100 text-yellow-800'
+                        : ($score >= 40 ? 'bg-orange-100 text-orange-800' : 'bg-gray-100 text-gray-500'));
+                $signalColor = match($post->ai_signal) {
+                    'buyer' => 'text-green-600',
+                    'seller' => 'text-blue-600',
+                    'noise' => 'text-gray-400',
+                    default => 'text-gray-300',
+                };
+            @endphp
+            <div class="w-14 h-14 rounded-full {{ $badgeColor }} flex flex-col items-center justify-center font-bold">
+                <span class="text-lg leading-none">{{ $score }}</span>
+                <span class="text-xs font-normal leading-none mt-0.5">score</span>
+            </div>
+            <span class="text-xs {{ $signalColor }} mt-1 block">{{ ucfirst($post->ai_signal) }}</span>
+        </div>
+    </div>
+
+    {{-- Actions (buyers only) --}}
+    @if($post->isBuyerSignal())
+        <div class="mt-4 pt-4 border-t border-gray-100">
+            <div class="flex flex-wrap items-center gap-3">
+                <button wire:click="draft"
+                        wire:loading.attr="disabled"
+                        class="text-sm {{ $showDraft ? 'bg-white border border-gray-200 text-gray-600 hover:bg-gray-50' : 'bg-indigo-600 text-white hover:bg-indigo-700' }} px-4 py-1.5 rounded-lg transition disabled:opacity-60">
+                    <span wire:loading.remove wire:target="draft">{{ $showDraft ? 'Redraft' : 'Draft Outreach' }}</span>
+                    <span wire:loading wire:target="draft">Drafting...</span>
+                </button>
+
+                @if($post->lead)
+                    <select wire:change="updateStatus($event.target.value)"
+                            class="text-sm border border-gray-200 rounded-lg px-2 py-1.5 text-gray-700">
+                        @foreach(['new' => 'New', 'contacted' => 'Contacted', 'replied' => 'Replied', 'qualified' => 'Qualified', 'converted' => 'Converted', 'dismissed' => 'Dismissed'] as $val => $lbl)
+                            <option value="{{ $val }}" @selected($post->lead->status === $val)>{{ $lbl }}</option>
+                        @endforeach
+                    </select>
+                @endif
+            </div>
+
+            @if($showDraft && $draftedMessage)
+                <div class="mt-3 bg-indigo-50 border border-indigo-100 rounded-lg p-4">
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-xs font-semibold text-indigo-700 uppercase tracking-wide">AI Draft</span>
+                        <button onclick="
+                            const p = this.closest('.bg-indigo-50').querySelector('p');
+                            navigator.clipboard.writeText(p.innerText);
+                            this.textContent = 'Copied!';
+                            setTimeout(() => this.textContent = 'Copy', 2000);
+                        " class="text-xs text-indigo-600 hover:text-indigo-800">Copy</button>
+                    </div>
+                    <p class="text-sm text-gray-700 leading-relaxed whitespace-pre-wrap">{{ $draftedMessage }}</p>
+                </div>
+            @endif
+        </div>
+    @endif
+</div>
