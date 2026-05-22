@@ -49,7 +49,7 @@
         </form>
 
         <p class="text-xs text-gray-400 mt-4">
-            Requires an Anthropic API key in .env. Classification runs synchronously on submission.
+            Requires a Gemini API key in .env. Classification runs synchronously on submission.
         </p>
     </div>
 </x-layouts.app>

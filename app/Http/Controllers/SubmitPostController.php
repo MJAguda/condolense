@@ -27,7 +27,7 @@ class SubmitPostController extends Controller
         try {
             $classify->execute($post);
         } catch (\Throwable) {
-            // Classification is best-effort — proceed even without ANTHROPIC_API_KEY
+            // Classification is best-effort — proceed even without GEMINI_API_KEY
         }
 
         return redirect()->route('demo')->with('success', 'Post submitted! AI classification is running in the background.');

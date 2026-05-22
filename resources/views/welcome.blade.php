@@ -35,7 +35,7 @@
             <div class="bg-white rounded-xl border border-gray-100 p-5">
                 <div class="text-2xl mb-2">AI</div>
                 <h3 class="font-semibold text-gray-900 mb-1">AI Classification</h3>
-                <p class="text-sm text-gray-500">Claude Haiku reads posts and detects buyer signals — budget, location, urgency, unit type.</p>
+                <p class="text-sm text-gray-500">Gemini 1.5 Flash reads posts and detects buyer signals — budget, location, urgency, unit type.</p>
             </div>
             <div class="bg-white rounded-xl border border-gray-100 p-5">
                 <div class="text-2xl mb-2">0-100</div>
@@ -45,7 +45,7 @@
             <div class="bg-white rounded-xl border border-gray-100 p-5">
                 <div class="text-2xl mb-2">TL</div>
                 <h3 class="font-semibold text-gray-900 mb-1">Personalized Outreach</h3>
-                <p class="text-sm text-gray-500">Claude Sonnet drafts Taglish messages referencing the buyer's exact needs — not a template.</p>
+                <p class="text-sm text-gray-500">Gemini 1.5 Flash drafts Taglish messages referencing the buyer's exact needs — not a template.</p>
             </div>
         </div>
     </div>

@@ -3,15 +3,15 @@
 namespace App\Actions;
 
 use App\Models\Post;
-use App\Services\AnthropicService;
+use App\Services\GeminiService;
 
 class ClassifyPostAction
 {
-    public function __construct(private AnthropicService $anthropic) {}
+    public function __construct(private GeminiService $gemini) {}
 
     public function execute(Post $post): Post
     {
-        $result = $this->anthropic->classify($post->content);
+        $result = $this->gemini->classify($post->content);
 
         $post->update([
             'ai_signal' => $result['signal'] ?? 'unclassified',

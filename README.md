@@ -2,7 +2,7 @@
 
 > *"We mourn bad leads so you don't have to."*
 
-An AI-powered condo buyer lead finder for real estate agents in Metro Manila. CondoLense scans social media posts, classifies buyer signals with Claude AI, scores leads 0–100, and drafts personalized outreach messages in Filipino/Taglish/English — all in one inbox.
+An AI-powered condo buyer lead finder for real estate agents in Metro Manila. CondoLense scans social media posts, classifies buyer signals with Gemini AI, scores leads 0–100, and drafts personalized outreach messages in Filipino/Taglish/English — all in one inbox.
 
 ---
 
@@ -11,7 +11,7 @@ An AI-powered condo buyer lead finder for real estate agents in Metro Manila. Co
 ### Requirements
 
 - [Docker Desktop](https://www.docker.com/products/docker-desktop/) — running before you begin
-- [Anthropic API key](https://console.anthropic.com/) — required for AI features
+- [Google Gemini API key](https://aistudio.google.com/) — free, no credit card required
 - Git
 
 ---
@@ -29,10 +29,10 @@ cd condolense
 cp .env.example .env
 ```
 
-Open `.env` and add your Anthropic API key:
+Open `.env` and add your Gemini API key (get one free at [aistudio.google.com](https://aistudio.google.com/)):
 
 ```env
-ANTHROPIC_API_KEY=sk-ant-your-key-here
+GEMINI_API_KEY=your-key-here
 ```
 
 No other changes needed — the database, ports, and credentials are pre-configured for Docker.
@@ -73,7 +73,7 @@ Visit **[http://localhost:8000](http://localhost:8000)**
 
 ### Demo Inbox — `http://localhost:8000/demo`
 
-- Browse 40 synthetic Metro Manila social media posts, pre-classified by Claude AI
+- Browse 40 synthetic Metro Manila social media posts, pre-classified by Gemini AI
 - Filter by signal: **Buyers / Sellers / Noise / All**
 - Filter by minimum AI score (40+, 60+, 80+)
 - Sort by score or most recent
@@ -81,7 +81,7 @@ Visit **[http://localhost:8000](http://localhost:8000)**
 
 ### Draft Outreach — click "Draft Outreach" on any buyer lead
 
-- Claude Sonnet writes a personalized first message in Filipino/Taglish/English
+- Gemini 1.5 Flash writes a personalized first message in Filipino/Taglish/English
 - References the buyer's actual post details (location, budget, unit type)
 - One-click copy to clipboard
 - Click "Redraft" to get a new version
@@ -89,7 +89,7 @@ Visit **[http://localhost:8000](http://localhost:8000)**
 ### Submit a Post — `http://localhost:8000/submit`
 
 - Paste any real or synthetic social media post
-- Claude Haiku classifies it and adds it to the inbox
+- Gemini 1.5 Flash classifies it and adds it to the inbox
 
 ---
 
@@ -97,9 +97,9 @@ Visit **[http://localhost:8000](http://localhost:8000)**
 
 | Feature | Model | What it does |
 |---|---|---|
-| Classification | Claude Haiku (`claude-haiku-4-5-20251001`) | Detects buyer/seller/noise signal, extracts budget, locations, unit type, urgency, and score 0–100 |
-| Buyer Profile | Claude Haiku | Writes a 1-paragraph summary of the buyer's needs |
-| Outreach Drafting | Claude Sonnet (`claude-sonnet-4-6`) | Drafts a personalized message in the buyer's language |
+| Classification | Gemini 1.5 Flash | Detects buyer/seller/noise signal, extracts budget, locations, unit type, urgency, and score 0–100 |
+| Buyer Profile | Gemini 1.5 Flash | Writes a 1-paragraph summary of the buyer's needs |
+| Outreach Drafting | Gemini 1.5 Flash | Drafts a personalized message in the buyer's language |
 
 ---
 
@@ -112,7 +112,7 @@ Visit **[http://localhost:8000](http://localhost:8000)**
 | Reactive UI | Livewire (Volt) | 4.x |
 | CSS | Tailwind CSS | 4.x |
 | Database | MySQL | 8.0 |
-| AI | Claude Haiku + Sonnet | Anthropic API |
+| AI | Gemini 1.5 Flash | Google AI Studio (free) |
 | Containers | Docker / Laravel Sail | — |
 
 ---
@@ -143,8 +143,9 @@ docker compose exec laravel.test bash
 ```
 app/
 ├── Actions/
-│   ├── ClassifyPostAction.php       # Claude Haiku: classify a post
-│   └── DraftOutreachAction.php      # Claude Sonnet: draft outreach
+│   ├── ClassifyPostAction.php       # Gemini: classify a post
+│   ├── DraftOutreachAction.php      # Gemini: draft outreach
+│   └── PullRedditPostsAction.php    # Fetch + store Reddit posts
 ├── Http/Controllers/
 │   ├── DemoController.php           # /demo page
 │   ├── SubmitPostController.php     # /submit form handler
@@ -153,7 +154,8 @@ app/
 │   ├── Post.php                     # Raw social post
 │   └── Lead.php                     # Classified buyer lead
 └── Services/
-    └── AnthropicService.php         # Claude API wrapper
+    ├── GeminiService.php            # Gemini API wrapper
+    └── RedditService.php            # Reddit public JSON fetcher
 database/
 ├── migrations/                      # Table schemas
 └── seeders/
@@ -169,4 +171,4 @@ resources/views/
 
 ---
 
-*Built for the Anthropic × Laravel Hackathon · Metro Manila, Philippines · 2026*
+*Built for the Laravel Hackathon · Metro Manila, Philippines · 2026*
