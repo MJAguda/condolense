@@ -2,101 +2,104 @@
 
 > *"We mourn bad leads so you don't have to."*
 
-An AI-powered lead finder for real estate agents in Metro Manila. CondoLense scans buyer signals, classifies them with Claude AI, scores leads 0–100, and drafts personalized outreach messages in Filipino, Taglish, or English — all in one inbox.
+An AI-powered condo buyer lead finder for real estate agents in Metro Manila. CondoLense scans social media posts, classifies buyer signals with Claude AI, scores leads 0–100, and drafts personalized outreach messages in Filipino/Taglish/English — all in one inbox.
 
 ---
 
-## Requirements
+## Quick Start for Judges
 
-- [Docker Desktop](https://www.docker.com/products/docker-desktop/) (Windows/Mac/Linux)
-- An [Anthropic API key](https://console.anthropic.com/) (for Claude AI features)
+### Requirements
+
+- [Docker Desktop](https://www.docker.com/products/docker-desktop/) — running before you begin
+- [Anthropic API key](https://console.anthropic.com/) — required for AI features
 - Git
 
 ---
 
-## Judge Setup (5 minutes)
-
-### 1. Clone the repository
+### Step 1 — Clone
 
 ```bash
 git clone <repo-url> condolense
 cd condolense
 ```
 
-### 2. Configure environment
+### Step 2 — Configure environment
 
 ```bash
 cp .env.example .env
 ```
 
-Open `.env` and fill in your Anthropic API key:
+Open `.env` and add your Anthropic API key:
 
 ```env
 ANTHROPIC_API_KEY=sk-ant-your-key-here
 ```
 
-> All other values are pre-configured for Docker. No database setup needed.
+No other changes needed — the database, ports, and credentials are pre-configured for Docker.
 
-### 3. Start the application
+### Step 3 — Start the application
 
 ```bash
 docker compose up -d
 ```
 
-This starts three containers:
-- **Laravel app** → `http://localhost:8000`
-- **MySQL 8.0** → port 3306
-- **phpMyAdmin** → `http://localhost:8080`
+This builds and starts three containers:
 
-First run takes ~5 minutes to build the PHP image. Subsequent starts are instant.
+| Container | URL | Notes |
+|---|---|---|
+| Laravel app (PHP 8.4) | http://localhost:8000 | Main app |
+| MySQL 8.0 | port 3306 | Database |
+| phpMyAdmin | http://localhost:8080 | DB UI (user: `condolense` / pass: `password`) |
 
-### 4. Run migrations and seed demo data
+> **First run** takes 3–5 minutes to build the PHP image. Subsequent starts are instant.
+
+### Step 4 — Run migrations and seed demo data
+
+Wait for containers to be healthy, then:
 
 ```bash
 docker compose exec laravel.test php artisan migrate --seed
 ```
 
-### 5. Open the app
+This creates all tables and loads 40 pre-classified Metro Manila buyer posts.
 
-Visit **http://localhost:8000** in your browser.
+### Step 5 — Open the app
 
-Click **"Try Demo"** — no account or Facebook login required.
+Visit **[http://localhost:8000](http://localhost:8000)**
 
 ---
 
-## Demo Mode Walkthrough
+## What to Try
 
-1. Click **"Try Demo"** on the landing page
-2. CondoLense loads 40 synthetic Metro Manila Facebook-style posts
-3. Claude Haiku classifies each post in real time: `buyer / seller / noise`
-4. Open the **Lead Inbox** — leads are ranked by AI score (highest first)
-5. Click any lead card to expand — see budget (PHP), location, unit type, urgency
-6. Click **"Draft Message"** — Claude Sonnet writes a personalized outreach in the buyer's language
-7. Copy the message with one click
+### Demo Inbox — `http://localhost:8000/demo`
+
+- Browse 40 synthetic Metro Manila social media posts, pre-classified by Claude AI
+- Filter by signal: **Buyers / Sellers / Noise / All**
+- Filter by minimum AI score (40+, 60+, 80+)
+- Sort by score or most recent
+- Each lead card shows: buyer profile, budget range (₱), location tags, unit type, urgency level, and AI score 0–100
+
+### Draft Outreach — click "Draft Outreach" on any buyer lead
+
+- Claude Sonnet writes a personalized first message in Filipino/Taglish/English
+- References the buyer's actual post details (location, budget, unit type)
+- One-click copy to clipboard
+- Click "Redraft" to get a new version
+
+### Submit a Post — `http://localhost:8000/submit`
+
+- Paste any real or synthetic social media post
+- Claude Haiku classifies it and adds it to the inbox
 
 ---
 
 ## AI Features
 
-| Feature | Model | Purpose |
+| Feature | Model | What it does |
 |---|---|---|
-| Lead Classification | Claude Haiku (`claude-haiku-4-5-20251001`) | Classifies buyer/seller/noise, extracts budget, location, unit type, urgency |
-| Outreach Drafting | Claude Sonnet (`claude-sonnet-4-6`) | Writes a personalized first message matching buyer's language |
-| Buyer Profile | Claude Haiku | Generates a 2-sentence human-readable summary per lead |
-
----
-
-## Scoring System
-
-| Signal | Points |
-|---|---|
-| Budget explicitly mentioned (e.g. ₱4.5M) | +30 |
-| Named Metro Manila location (BGC, Makati, etc.) | +25 |
-| Urgency / timeline stated (ASAP, this month) | +20 |
-| Unit type specified (1BR, 2BR, studio) | +15 |
-| Contact readiness (PM me, DM, tawagan) | +10 |
-
-Only leads scoring **≥ 50** appear in the inbox by default.
+| Classification | Claude Haiku (`claude-haiku-4-5-20251001`) | Detects buyer/seller/noise signal, extracts budget, locations, unit type, urgency, and score 0–100 |
+| Buyer Profile | Claude Haiku | Writes a 1-paragraph summary of the buyer's needs |
+| Outreach Drafting | Claude Sonnet (`claude-sonnet-4-6`) | Drafts a personalized message in the buyer's language |
 
 ---
 
@@ -106,11 +109,10 @@ Only leads scoring **≥ 50** appear in the inbox by default.
 |---|---|---|
 | Language | PHP | 8.4 |
 | Framework | Laravel | 12.x |
-| UI Components | Livewire | 4.x |
+| Reactive UI | Livewire (Volt) | 4.x |
 | CSS | Tailwind CSS | 4.x |
 | Database | MySQL | 8.0 |
-| AI — Classification | Claude Haiku | claude-haiku-4-5-20251001 |
-| AI — Drafting | Claude Sonnet | claude-sonnet-4-6 |
+| AI | Claude Haiku + Sonnet | Anthropic API |
 | Containers | Docker / Laravel Sail | — |
 
 ---
@@ -118,21 +120,20 @@ Only leads scoring **≥ 50** appear in the inbox by default.
 ## Useful Commands
 
 ```bash
-# Stop containers
+# Stop everything
 docker compose down
 
-# View logs
+# Stream app logs
 docker compose logs -f laravel.test
 
-# Run artisan commands
+# Run any artisan command inside Docker
 docker compose exec laravel.test php artisan <command>
 
-# Fresh database with demo data
+# Reset database and re-seed demo data
 docker compose exec laravel.test php artisan migrate:fresh --seed
 
-# Access phpMyAdmin
-open http://localhost:8080
-# Username: condolense / Password: password
+# Open a shell inside the container
+docker compose exec laravel.test bash
 ```
 
 ---
@@ -142,23 +143,30 @@ open http://localhost:8080
 ```
 app/
 ├── Actions/
-│   ├── ClassifyPostAction.php    # Claude Haiku classification
-│   └── DraftOutreachAction.php   # Claude Sonnet outreach drafting
-├── Livewire/
-│   ├── LeadInbox.php             # Filterable lead list
-│   └── LeadCard.php              # Individual lead + draft button
+│   ├── ClassifyPostAction.php       # Claude Haiku: classify a post
+│   └── DraftOutreachAction.php      # Claude Sonnet: draft outreach
+├── Http/Controllers/
+│   ├── DemoController.php           # /demo page
+│   ├── SubmitPostController.php     # /submit form handler
+│   └── LeadController.php           # draft + status API
 ├── Models/
-│   ├── Post.php                  # Raw buyer signal
-│   └── Lead.php                  # Classified and scored lead
+│   ├── Post.php                     # Raw social post
+│   └── Lead.php                     # Classified buyer lead
 └── Services/
-    └── AnthropicService.php      # Claude API wrapper
+    └── AnthropicService.php         # Claude API wrapper
 database/
-├── migrations/                   # All table schemas
+├── migrations/                      # Table schemas
 └── seeders/
-    └── DemoPostsSeeder.php       # 40 synthetic Metro Manila posts
+    └── DemoPostsSeeder.php          # 40 synthetic Metro Manila posts
+resources/views/
+├── components/
+│   ├── ⚡lead-inbox.blade.php       # Livewire: filterable lead list
+│   └── ⚡lead-card.blade.php        # Livewire: individual lead + draft
+├── demo.blade.php                   # Lead inbox page
+├── submit.blade.php                 # Post submission form
+└── welcome.blade.php                # Landing page
 ```
 
 ---
 
-*Built with Anthropic Claude · Laravel 12 · Livewire 4 · Docker*
-*Metro Manila, Philippines — 2026*
+*Built for the Anthropic × Laravel Hackathon · Metro Manila, Philippines · 2026*
