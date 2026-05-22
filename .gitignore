@@ -22,3 +22,10 @@
 Homestead.json
 Homestead.yaml
 Thumbs.db
+
+# Laravel Boost (auto-regenerated via boost:install / boost:update)
+CLAUDE.md
+AGENTS.md
+.mcp.json
+boost.json
+/.claude
