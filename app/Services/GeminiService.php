@@ -23,7 +23,7 @@ class GeminiService
     public function classify(string $content): array
     {
         $text = $this->generate(
-            model: 'gemini-1.5-flash',
+            model: 'gemini-2.0-flash-lite',
             system: $this->classifySystemPrompt(),
             prompt: $content,
             temperature: 0.1,
@@ -43,7 +43,7 @@ class GeminiService
     public function draftOutreach(string $postContent, string $aiProfile): string
     {
         return $this->generate(
-            model: 'gemini-1.5-flash',
+            model: 'gemini-2.0-flash-lite',
             system: $this->outreachSystemPrompt(),
             prompt: "Post:\n{$postContent}\n\nBuyer profile:\n{$aiProfile}",
             temperature: 0.7,

@@ -22,17 +22,25 @@ class PullRedditPosts extends Command
             $classifyImmediately = false;
         }
 
+        if ($classifyImmediately) {
+            $this->info('Classifying posts via Gemini (2.5s delay between calls to respect rate limits)...');
+        }
+
         $result = $action->execute($classifyImmediately);
 
         $this->table(
-            ['Pulled', 'Skipped (duplicates)', 'Classified'],
-            [[$result['pulled'], $result['skipped'], $result['classified']]]
+            ['Pulled', 'Skipped (duplicates)', 'Classified', 'Classification failed'],
+            [[$result['pulled'], $result['skipped'], $result['classified'], $result['failed']]]
         );
 
         if ($result['pulled'] === 0 && $result['skipped'] === 0) {
             $this->warn('No posts returned. Check your internet connection.');
 
             return self::FAILURE;
+        }
+
+        if ($result['failed'] > 0) {
+            $this->warn($result['failed'].' post(s) could not be classified (API error or rate limit). Run again later to retry.');
         }
 
         $this->info('Done. Visit /demo to see the new leads.');
