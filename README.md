@@ -1,59 +1,164 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# CondoLense
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+> *"We mourn bad leads so you don't have to."*
 
-## About Laravel
+An AI-powered lead finder for real estate agents in Metro Manila. CondoLense scans buyer signals, classifies them with Claude AI, scores leads 0–100, and drafts personalized outreach messages in Filipino, Taglish, or English — all in one inbox.
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+---
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+## Requirements
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+- [Docker Desktop](https://www.docker.com/products/docker-desktop/) (Windows/Mac/Linux)
+- An [Anthropic API key](https://console.anthropic.com/) (for Claude AI features)
+- Git
 
-## Learning Laravel
+---
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework. You can also check out [Laravel Learn](https://laravel.com/learn), where you will be guided through building a modern Laravel application.
+## Judge Setup (5 minutes)
 
-If you don't feel like reading, [Laracasts](https://laracasts.com) can help. Laracasts contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+### 1. Clone the repository
 
-## Laravel Sponsors
+```bash
+git clone <repo-url> condolense
+cd condolense
+```
 
-We would like to extend our thanks to the following sponsors for funding Laravel development. If you are interested in becoming a sponsor, please visit the [Laravel Partners program](https://partners.laravel.com).
+### 2. Configure environment
 
-### Premium Partners
+```bash
+cp .env.example .env
+```
 
-- **[Vehikl](https://vehikl.com)**
-- **[Tighten Co.](https://tighten.co)**
-- **[Kirschbaum Development Group](https://kirschbaumdevelopment.com)**
-- **[64 Robots](https://64robots.com)**
-- **[Curotec](https://www.curotec.com/services/technologies/laravel)**
-- **[DevSquad](https://devsquad.com/hire-laravel-developers)**
-- **[Redberry](https://redberry.international/laravel-development)**
-- **[Active Logic](https://activelogic.com)**
+Open `.env` and fill in your Anthropic API key:
 
-## Contributing
+```env
+ANTHROPIC_API_KEY=sk-ant-your-key-here
+```
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+> All other values are pre-configured for Docker. No database setup needed.
 
-## Code of Conduct
+### 3. Start the application
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+```bash
+docker compose up -d
+```
 
-## Security Vulnerabilities
+This starts three containers:
+- **Laravel app** → `http://localhost:8000`
+- **MySQL 8.0** → port 3306
+- **phpMyAdmin** → `http://localhost:8080`
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+First run takes ~5 minutes to build the PHP image. Subsequent starts are instant.
 
-## License
+### 4. Run migrations and seed demo data
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+```bash
+docker compose exec laravel.test php artisan migrate --seed
+```
+
+### 5. Open the app
+
+Visit **http://localhost:8000** in your browser.
+
+Click **"Try Demo"** — no account or Facebook login required.
+
+---
+
+## Demo Mode Walkthrough
+
+1. Click **"Try Demo"** on the landing page
+2. CondoLense loads 40 synthetic Metro Manila Facebook-style posts
+3. Claude Haiku classifies each post in real time: `buyer / seller / noise`
+4. Open the **Lead Inbox** — leads are ranked by AI score (highest first)
+5. Click any lead card to expand — see budget (PHP), location, unit type, urgency
+6. Click **"Draft Message"** — Claude Sonnet writes a personalized outreach in the buyer's language
+7. Copy the message with one click
+
+---
+
+## AI Features
+
+| Feature | Model | Purpose |
+|---|---|---|
+| Lead Classification | Claude Haiku (`claude-haiku-4-5-20251001`) | Classifies buyer/seller/noise, extracts budget, location, unit type, urgency |
+| Outreach Drafting | Claude Sonnet (`claude-sonnet-4-6`) | Writes a personalized first message matching buyer's language |
+| Buyer Profile | Claude Haiku | Generates a 2-sentence human-readable summary per lead |
+
+---
+
+## Scoring System
+
+| Signal | Points |
+|---|---|
+| Budget explicitly mentioned (e.g. ₱4.5M) | +30 |
+| Named Metro Manila location (BGC, Makati, etc.) | +25 |
+| Urgency / timeline stated (ASAP, this month) | +20 |
+| Unit type specified (1BR, 2BR, studio) | +15 |
+| Contact readiness (PM me, DM, tawagan) | +10 |
+
+Only leads scoring **≥ 50** appear in the inbox by default.
+
+---
+
+## Tech Stack
+
+| Layer | Technology | Version |
+|---|---|---|
+| Language | PHP | 8.4 |
+| Framework | Laravel | 12.x |
+| UI Components | Livewire | 4.x |
+| CSS | Tailwind CSS | 4.x |
+| Database | MySQL | 8.0 |
+| AI — Classification | Claude Haiku | claude-haiku-4-5-20251001 |
+| AI — Drafting | Claude Sonnet | claude-sonnet-4-6 |
+| Containers | Docker / Laravel Sail | — |
+
+---
+
+## Useful Commands
+
+```bash
+# Stop containers
+docker compose down
+
+# View logs
+docker compose logs -f laravel.test
+
+# Run artisan commands
+docker compose exec laravel.test php artisan <command>
+
+# Fresh database with demo data
+docker compose exec laravel.test php artisan migrate:fresh --seed
+
+# Access phpMyAdmin
+open http://localhost:8080
+# Username: condolense / Password: password
+```
+
+---
+
+## Project Structure
+
+```
+app/
+├── Actions/
+│   ├── ClassifyPostAction.php    # Claude Haiku classification
+│   └── DraftOutreachAction.php   # Claude Sonnet outreach drafting
+├── Livewire/
+│   ├── LeadInbox.php             # Filterable lead list
+│   └── LeadCard.php              # Individual lead + draft button
+├── Models/
+│   ├── Post.php                  # Raw buyer signal
+│   └── Lead.php                  # Classified and scored lead
+└── Services/
+    └── AnthropicService.php      # Claude API wrapper
+database/
+├── migrations/                   # All table schemas
+└── seeders/
+    └── DemoPostsSeeder.php       # 40 synthetic Metro Manila posts
+```
+
+---
+
+*Built with Anthropic Claude · Laravel 12 · Livewire 4 · Docker*
+*Metro Manila, Philippines — 2026*
