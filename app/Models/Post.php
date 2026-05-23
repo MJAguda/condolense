@@ -27,6 +27,7 @@ class Post extends Model
         'ai_score',
         'ai_profile',
         'ai_classified_at',
+        'read_at',
     ];
 
     protected function casts(): array
@@ -38,6 +39,7 @@ class Post extends Model
             'ai_budget_min' => 'integer',
             'ai_budget_max' => 'integer',
             'ai_score' => 'integer',
+            'read_at' => 'datetime',
         ];
     }
 
