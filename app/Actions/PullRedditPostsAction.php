@@ -18,7 +18,24 @@ class PullRedditPostsAction
      */
     public function execute(bool $classifyImmediately = true): array
     {
-        $rawPosts = $this->reddit->fetchCondoPosts();
+        $subreddits = config('postimporter.reddit.subreddits', []);
+        $defaultQueries = config('postimporter.reddit.default_queries', []);
+
+        $rawPosts = [];
+
+        foreach ($subreddits as $subreddit => $subredditConfig) {
+            $queries = $subredditConfig['queries'] ?? $defaultQueries;
+
+            foreach ($queries as $query) {
+                $results = $this->reddit->search($subreddit, $query);
+                $rawPosts = array_merge($rawPosts, $results);
+
+                // Public API allows ~1 req/sec without credentials
+                usleep(1_100_000);
+            }
+        }
+
+        $rawPosts = $this->deduplicate($rawPosts);
 
         $pulled = 0;
         $skipped = 0;
@@ -50,7 +67,7 @@ class PullRedditPostsAction
                 try {
                     $this->classify->execute($post);
                     $classified++;
-                    // Stay under Gemini free tier: 30 RPM → 1 req per 2.5s
+                    // Stay under Groq free tier: 30 RPM → 1 req per 2.5s
                     usleep(2_500_000);
                 } catch (\Throwable) {
                     $failed++;
@@ -59,5 +76,21 @@ class PullRedditPostsAction
         }
 
         return compact('pulled', 'skipped', 'classified', 'failed');
+    }
+
+    /** @param array<int, array<string, mixed>> $posts */
+    private function deduplicate(array $posts): array
+    {
+        $seen = [];
+        $unique = [];
+
+        foreach ($posts as $post) {
+            if (! isset($seen[$post['id']])) {
+                $seen[$post['id']] = true;
+                $unique[] = $post;
+            }
+        }
+
+        return $unique;
     }
 }

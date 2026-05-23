@@ -9,29 +9,12 @@ class RedditService
     private string $userAgent = 'php:condolense:v1.0 (hackathon demo, read-only public posts)';
 
     /**
-     * Fetch condo-related posts from Metro Manila subreddits using the public JSON API.
+     * Search a subreddit for posts matching a query using the public JSON API.
      * No OAuth or API credentials required — public posts only.
      *
      * @return array<int, array{id: string, author: string, title: string, selftext: string, subreddit: string, created_utc: int, url: string, score: int}>
      */
-    public function fetchCondoPosts(): array
-    {
-        $posts = [];
-
-        foreach ($this->subreddits() as $subreddit) {
-            foreach ($this->searchQueries() as $query) {
-                $results = $this->search($subreddit, $query);
-                $posts = array_merge($posts, $results);
-
-                // Public API allows ~1 req/sec without credentials
-                usleep(1_100_000);
-            }
-        }
-
-        return $this->deduplicate($posts);
-    }
-
-    private function search(string $subreddit, string $query): array
+    public function search(string $subreddit, string $query): array
     {
         $response = Http::withUserAgent($this->userAgent)
             ->timeout(15)
@@ -78,35 +61,5 @@ class RedditService
 
         return collect($condoTerms)->contains(fn ($t) => str_contains($text, $t))
             && strlen(trim(($post['title'] ?? '').' '.($post['selftext'] ?? ''))) >= 30;
-    }
-
-    private function subreddits(): array
-    {
-        return ['phinvest', 'Philippines', 'manila'];
-    }
-
-    private function searchQueries(): array
-    {
-        return [
-            'condo buying',
-            'condo looking budget',
-            '1BR 2BR studio buy',
-        ];
-    }
-
-    /** @param array<int, array<string, mixed>> $posts */
-    private function deduplicate(array $posts): array
-    {
-        $seen = [];
-        $unique = [];
-
-        foreach ($posts as $post) {
-            if (! isset($seen[$post['id']])) {
-                $seen[$post['id']] = true;
-                $unique[] = $post;
-            }
-        }
-
-        return $unique;
     }
 }
