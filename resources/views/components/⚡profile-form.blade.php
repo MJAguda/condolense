@@ -16,18 +16,12 @@ new class extends Component {
     public bool $passwordSaved = false;
     public ?string $passwordError = null;
 
-    public string $redditUsername = '';
-    public string $telegramUsername = '';
-    public bool $socialSaved = false;
-
     public function mount(): void
     {
         $user = auth()->user();
         $this->name = $user->name;
         $this->email = $user->email;
         $this->phone = $user->phone ?? '';
-        $this->redditUsername = $user->reddit_username ?? '';
-        $this->telegramUsername = $user->telegram_username ?? '';
     }
 
     public function saveProfile(): void
@@ -65,25 +59,22 @@ new class extends Component {
         $this->newPasswordConfirmation = '';
         $this->passwordSaved = true;
     }
-
-    public function saveSocial(): void
-    {
-        $data = $this->validate([
-            'redditUsername' => ['nullable', 'string', 'max:50'],
-            'telegramUsername' => ['nullable', 'string', 'max:50'],
-        ]);
-
-        auth()->user()->update([
-            'reddit_username' => $data['redditUsername'] ?: null,
-            'telegram_username' => $data['telegramUsername'] ?: null,
-        ]);
-
-        $this->socialSaved = true;
-    }
 };
 ?>
 
 <div class="space-y-6">
+    {{-- Session flash messages --}}
+    @if(session('success'))
+        <div class="bg-green-50 border border-green-200 text-green-800 rounded-lg px-4 py-3 text-sm">
+            {{ session('success') }}
+        </div>
+    @endif
+    @if(session('error'))
+        <div class="bg-red-50 border border-red-200 text-red-800 rounded-lg px-4 py-3 text-sm">
+            {{ session('error') }}
+        </div>
+    @endif
+
     {{-- Personal Information --}}
     <div class="bg-white rounded-xl border border-gray-200 p-6">
         <h2 class="text-base font-semibold text-gray-900 mb-4">Personal Information</h2>
@@ -104,7 +95,9 @@ new class extends Component {
             </div>
 
             <div>
-                <label class="block text-sm font-medium text-gray-700 mb-1">Phone <span class="text-gray-400 font-normal">(optional)</span></label>
+                <label class="block text-sm font-medium text-gray-700 mb-1">
+                    Phone <span class="text-gray-400 font-normal">(optional)</span>
+                </label>
                 <input type="text" wire:model="phone" placeholder="+63 9XX XXX XXXX"
                        class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
             </div>
@@ -162,58 +155,98 @@ new class extends Component {
         </div>
     </div>
 
-    {{-- Social Media Accounts --}}
+    {{-- Connected Accounts --}}
     <div class="bg-white rounded-xl border border-gray-200 p-6">
-        <h2 class="text-base font-semibold text-gray-900 mb-1">Social Media Accounts</h2>
-        <p class="text-sm text-gray-500 mb-4">Link your accounts to track your own activity and get better lead context.</p>
+        <h2 class="text-base font-semibold text-gray-900 mb-1">Connected Accounts</h2>
+        <p class="text-sm text-gray-500 mb-5">
+            Connect your accounts so CondoLense can open pre-filled messages when you reach out to leads.
+        </p>
 
-        <div class="space-y-4">
-            <div>
-                <label class="block text-sm font-medium text-gray-700 mb-1">
-                    <img src="/logos/reddit.png" width="14" height="14" class="inline-block mr-1" alt="Reddit">
-                    Reddit Username
-                </label>
-                <div class="flex items-center gap-2">
-                    <span class="text-sm text-gray-400">u/</span>
-                    <input type="text" wire:model="redditUsername" placeholder="your_username"
-                           class="flex-1 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+        <div class="space-y-5">
+            {{-- Reddit --}}
+            <div class="flex items-center justify-between gap-4 py-4 border-b border-gray-100">
+                <div class="flex items-center gap-3">
+                    <img src="/logos/reddit.png" width="28" height="28" alt="Reddit">
+                    <div>
+                        <p class="text-sm font-medium text-gray-900">Reddit</p>
+                        @if(auth()->user()->reddit_access_token)
+                            <p class="text-xs text-green-600">
+                                Connected as
+                                <a href="https://reddit.com/u/{{ auth()->user()->reddit_username }}"
+                                   target="_blank" rel="noopener noreferrer"
+                                   class="font-semibold hover:underline">
+                                    u/{{ auth()->user()->reddit_username }}
+                                </a>
+                            </p>
+                        @elseif(config('services.reddit.client_id'))
+                            <p class="text-xs text-gray-400">Not connected</p>
+                        @else
+                            <p class="text-xs text-gray-400">Set REDDIT_CLIENT_ID in .env to enable</p>
+                        @endif
+                    </div>
                 </div>
-                @if($redditUsername)
-                    <a href="https://reddit.com/u/{{ ltrim($redditUsername, 'u/') }}" target="_blank" rel="noopener noreferrer"
-                       class="text-xs text-indigo-500 hover:text-indigo-700 mt-1 inline-block">
-                        View Reddit profile ↗
+
+                @if(auth()->user()->reddit_access_token)
+                    <form method="POST" action="{{ route('auth.reddit.disconnect') }}">
+                        @csrf
+                        <button type="submit"
+                                class="text-xs text-red-500 hover:text-red-700 border border-red-200 hover:border-red-400 px-3 py-1.5 rounded-lg transition">
+                            Disconnect
+                        </button>
+                    </form>
+                @elseif(config('services.reddit.client_id'))
+                    <a href="{{ route('auth.reddit.redirect') }}"
+                       class="text-xs font-medium text-white bg-orange-500 hover:bg-orange-600 px-3 py-1.5 rounded-lg transition">
+                        Connect Reddit
                     </a>
                 @endif
             </div>
 
-            <div>
-                <label class="block text-sm font-medium text-gray-700 mb-1">
-                    <img src="/logos/telegram.png" width="14" height="14" class="inline-block mr-1" alt="Telegram">
-                    Telegram Username
-                </label>
-                <div class="flex items-center gap-2">
-                    <span class="text-sm text-gray-400">@</span>
-                    <input type="text" wire:model="telegramUsername" placeholder="your_handle"
-                           class="flex-1 border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            {{-- Telegram --}}
+            <div class="flex items-center justify-between gap-4 py-4">
+                <div class="flex items-center gap-3">
+                    <img src="/logos/telegram.png" width="28" height="28" alt="Telegram">
+                    <div>
+                        <p class="text-sm font-medium text-gray-900">Telegram</p>
+                        @if(auth()->user()->telegram_id)
+                            <p class="text-xs text-green-600">
+                                Connected
+                                @if(auth()->user()->telegram_username)
+                                    as
+                                    <a href="https://t.me/{{ auth()->user()->telegram_username }}"
+                                       target="_blank" rel="noopener noreferrer"
+                                       class="font-semibold hover:underline">
+                                        @{{ auth()->user()->telegram_username }}
+                                    </a>
+                                @endif
+                            </p>
+                        @elseif(config('services.telegram.bot_username'))
+                            <p class="text-xs text-gray-400">Not connected</p>
+                        @else
+                            <p class="text-xs text-gray-400">Set TELEGRAM_BOT_TOKEN and TELEGRAM_BOT_USERNAME in .env to enable</p>
+                        @endif
+                    </div>
                 </div>
-                @if($telegramUsername)
-                    <a href="https://t.me/{{ ltrim($telegramUsername, '@') }}" target="_blank" rel="noopener noreferrer"
-                       class="text-xs text-indigo-500 hover:text-indigo-700 mt-1 inline-block">
-                        View Telegram profile ↗
-                    </a>
+
+                @if(auth()->user()->telegram_id)
+                    <form method="POST" action="{{ route('auth.telegram.disconnect') }}">
+                        @csrf
+                        <button type="submit"
+                                class="text-xs text-red-500 hover:text-red-700 border border-red-200 hover:border-red-400 px-3 py-1.5 rounded-lg transition">
+                            Disconnect
+                        </button>
+                    </form>
+                @elseif(config('services.telegram.bot_username'))
+                    <div>
+                        <script async src="https://telegram.org/js/telegram-widget.js?22"
+                            data-telegram-login="{{ config('services.telegram.bot_username') }}"
+                            data-size="medium"
+                            data-auth-url="{{ route('auth.telegram.callback') }}"
+                            data-request-access="write">
+                        </script>
+                    </div>
                 @endif
             </div>
-        </div>
-
-        <div class="mt-5 flex items-center gap-3">
-            <button wire:click="saveSocial" wire:loading.attr="disabled"
-                    class="bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white text-sm font-semibold px-4 py-2 rounded-lg transition">
-                <span wire:loading.remove wire:target="saveSocial">Save Accounts</span>
-                <span wire:loading wire:target="saveSocial">Saving...</span>
-            </button>
-            @if($socialSaved)
-                <span class="text-green-600 text-sm">Social accounts updated.</span>
-            @endif
         </div>
     </div>
 </div>

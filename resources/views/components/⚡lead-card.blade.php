@@ -160,6 +160,34 @@ new class extends Component {
                     <span wire:loading wire:target="draft">Drafting...</span>
                 </button>
 
+                {{-- Platform message button --}}
+                @if($post->source === 'reddit' && $post->author_name && $post->author_name !== '[deleted]')
+                    @php
+                        $subject = urlencode('Hi! Regarding your condo search');
+                        $message = urlencode($draftedMessage ?: 'Hi! I came across your post about looking for a condo in Metro Manila. I\'d love to help you find the right unit. When is a good time to connect?');
+                        $redditComposeUrl = "https://www.reddit.com/message/compose/?to={$post->author_name}&subject={$subject}&message={$message}";
+                    @endphp
+                    <a href="{{ $redditComposeUrl }}"
+                       target="_blank"
+                       rel="noopener noreferrer"
+                       class="inline-flex items-center gap-1.5 text-sm border border-orange-200 text-orange-600 hover:bg-orange-50 px-3 py-1.5 rounded-lg transition">
+                        <img src="/logos/reddit.png" width="14" height="14" alt="">
+                        Message on Reddit
+                    </a>
+                @elseif($post->source === 'telegram')
+                    @php
+                        $channel = ltrim($post->author_name, '@');
+                        $telegramUrl = "https://t.me/{$channel}";
+                    @endphp
+                    <a href="{{ $telegramUrl }}"
+                       target="_blank"
+                       rel="noopener noreferrer"
+                       class="inline-flex items-center gap-1.5 text-sm border border-sky-200 text-sky-600 hover:bg-sky-50 px-3 py-1.5 rounded-lg transition">
+                        <img src="/logos/telegram.png" width="14" height="14" alt="">
+                        Open in Telegram
+                    </a>
+                @endif
+
                 @if($post->lead)
                     <select wire:change="updateStatus($event.target.value)"
                             class="text-sm border border-gray-200 rounded-lg px-2 py-1.5 text-gray-700">

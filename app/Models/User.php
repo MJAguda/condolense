@@ -25,7 +25,11 @@ class User extends Authenticatable
         'password',
         'phone',
         'reddit_username',
+        'reddit_access_token',
+        'reddit_refresh_token',
+        'reddit_token_expires_at',
         'telegram_username',
+        'telegram_id',
     ];
 
     /**
@@ -36,6 +40,8 @@ class User extends Authenticatable
     protected $hidden = [
         'password',
         'remember_token',
+        'reddit_access_token',
+        'reddit_refresh_token',
     ];
 
     /**

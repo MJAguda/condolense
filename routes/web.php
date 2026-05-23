@@ -3,6 +3,7 @@
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\LeadController;
 use App\Http\Controllers\LeadInboxController;
+use App\Http\Controllers\SocialAuthController;
 use App\Models\Post;
 use Illuminate\Support\Facades\Route;
 
@@ -23,6 +24,13 @@ Route::middleware('auth')->group(function () {
     Route::patch('/leads/{lead}/status', [LeadController::class, 'status'])->name('leads.status');
 
     Route::get('/profile', fn () => view('profile'))->name('profile');
+
+    Route::get('/auth/reddit/redirect', [SocialAuthController::class, 'redditRedirect'])->name('auth.reddit.redirect');
+    Route::get('/auth/reddit/callback', [SocialAuthController::class, 'redditCallback'])->name('auth.reddit.callback');
+    Route::post('/auth/reddit/disconnect', [SocialAuthController::class, 'redditDisconnect'])->name('auth.reddit.disconnect');
+
+    Route::get('/auth/telegram/callback', [SocialAuthController::class, 'telegramCallback'])->name('auth.telegram.callback');
+    Route::post('/auth/telegram/disconnect', [SocialAuthController::class, 'telegramDisconnect'])->name('auth.telegram.disconnect');
 
     Route::get('/api/leads/{post}/read', function (Post $post) {
         $post->update(['read_at' => now()]);
