@@ -33,7 +33,6 @@
                               class="absolute -top-1.5 -right-1.5 bg-indigo-600 text-white text-xs font-bold px-1.5 py-0.5 rounded-full min-w-[1.25rem] text-center leading-none pointer-events-none">
                         </span>
                     </div>
-                    <a href="/submit" class="text-gray-600 hover:text-indigo-600 font-medium">Submit a Post</a>
                 </div>
             </div>
         </nav>

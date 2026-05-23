@@ -19,14 +19,10 @@
                 time on real buyers, not noise.
             </p>
 
-            <div class="flex flex-col sm:flex-row gap-3 justify-center">
+            <div class="flex justify-center">
                 <a href="/leads"
                    class="bg-indigo-600 hover:bg-indigo-700 text-white font-semibold px-6 py-3 rounded-lg transition">
                     Browse Lead Inbox
-                </a>
-                <a href="/submit"
-                   class="bg-white hover:bg-gray-50 text-gray-700 font-semibold px-6 py-3 rounded-lg border border-gray-200 transition">
-                    Submit a Post
                 </a>
             </div>
         </div>
