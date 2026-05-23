@@ -55,6 +55,7 @@ class PullRedditPostsAction
             $post = Post::create([
                 'source' => 'reddit',
                 'source_id' => $sourceId,
+                'source_url' => $raw['url'],
                 'author_name' => $raw['author'],
                 'content' => $content,
                 'posted_at' => Carbon::createFromTimestamp($raw['created_utc']),

@@ -19,3 +19,11 @@ Route::patch('/leads/{lead}/status', [LeadController::class, 'status'])->name('l
 Route::get('/api/leads/unread-count', fn () => response()->json([
     'count' => Post::where('ai_signal', 'buyer')->whereNull('read_at')->count(),
 ]))->name('leads.unread-count');
+
+Route::get('/api/leads/{post}/read', function (Post $post) {
+    $post->update(['read_at' => now()]);
+
+    return response()->json([
+        'count' => Post::where('ai_signal', 'buyer')->whereNull('read_at')->count(),
+    ]);
+})->name('leads.read');

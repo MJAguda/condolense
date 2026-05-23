@@ -44,6 +44,7 @@ class PullTelegramPostsAction
                 $post = Post::create([
                     'source' => 'telegram',
                     'source_id' => $sourceId,
+                    'source_url' => $raw['url'],
                     'author_name' => "@{$raw['channel']}",
                     'content' => $raw['content'],
                     'posted_at' => Carbon::createFromTimestamp($raw['posted_at']),

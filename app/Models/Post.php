@@ -15,6 +15,7 @@ class Post extends Model
         'user_id',
         'source',
         'source_id',
+        'source_url',
         'author_name',
         'content',
         'posted_at',
@@ -61,5 +62,22 @@ class Post extends Model
     public function isBuyerSignal(): bool
     {
         return $this->ai_signal === 'buyer';
+    }
+
+    public function sourceUrl(): ?string
+    {
+        if ($this->source_url) {
+            return $this->source_url;
+        }
+
+        // Fallback: reconstruct Telegram URL from source_id (telegram_{channel}_{id})
+        if ($this->source === 'telegram' && $this->source_id) {
+            $parts = explode('_', $this->source_id, 3);
+            if (count($parts) === 3) {
+                return "https://t.me/{$parts[1]}/{$parts[2]}";
+            }
+        }
+
+        return null;
     }
 }

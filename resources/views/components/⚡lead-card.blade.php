@@ -75,6 +75,16 @@ new class extends Component {
                         {{ ucfirst($post->source) }}
                     @endif
                 </span>
+
+                @if($post->sourceUrl())
+                    <a href="{{ $post->sourceUrl() }}"
+                       target="_blank"
+                       rel="noopener noreferrer"
+                       onclick="fetch('/api/leads/{{ $post->id }}/read').then(r => r.json()).then(d => window.dispatchEvent(new CustomEvent('lead-read', { detail: d })))"
+                       class="text-xs text-indigo-500 hover:text-indigo-700 font-medium">
+                        View Original ↗
+                    </a>
+                @endif
             </div>
 
             <p class="text-gray-700 text-sm leading-relaxed mb-3">{{ $post->content }}</p>
