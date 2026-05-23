@@ -24,4 +24,12 @@ return [
         ],
     ],
 
+    'facebook' => [
+        'pages' => [
+            'MegaworldCorporation' => [],
+            'AyalaLandOfficial' => [],
+            'SMDCofficial' => [],
+        ],
+    ],
+
 ];

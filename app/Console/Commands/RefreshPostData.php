@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Actions\PullFacebookPostsAction;
 use App\Actions\PullRedditPostsAction;
 use App\Actions\PullTelegramPostsAction;
 use Illuminate\Console\Command;
@@ -10,9 +11,9 @@ class RefreshPostData extends Command
 {
     protected $signature = 'postdata:refresh {--no-classify : Store posts without running AI classification}';
 
-    protected $description = 'Pull condo-related posts from all configured platforms (Reddit + Telegram)';
+    protected $description = 'Pull condo-related posts from all configured platforms (Reddit + Telegram + Facebook)';
 
-    public function handle(PullRedditPostsAction $reddit, PullTelegramPostsAction $telegram): int
+    public function handle(PullRedditPostsAction $reddit, PullTelegramPostsAction $telegram, PullFacebookPostsAction $facebook): int
     {
         $classifyImmediately = ! $this->option('no-classify');
 
@@ -39,8 +40,15 @@ class RefreshPostData extends Command
             [[$telegramResult['pulled'], $telegramResult['skipped'], $telegramResult['classified'], $telegramResult['failed']]]
         );
 
-        $totalPulled = $redditResult['pulled'] + $telegramResult['pulled'];
-        $totalFailed = $redditResult['failed'] + $telegramResult['failed'];
+        $this->info('--- Facebook ---');
+        $facebookResult = $facebook->execute($classifyImmediately);
+        $this->table(
+            ['Pulled', 'Skipped (duplicates)', 'Classified', 'Classification failed'],
+            [[$facebookResult['pulled'], $facebookResult['skipped'], $facebookResult['classified'], $facebookResult['failed']]]
+        );
+
+        $totalPulled = $redditResult['pulled'] + $telegramResult['pulled'] + $facebookResult['pulled'];
+        $totalFailed = $redditResult['failed'] + $telegramResult['failed'] + $facebookResult['failed'];
 
         $this->info("Done. {$totalPulled} new post(s) pulled across all platforms. Visit /leads to see the new leads.");
 
