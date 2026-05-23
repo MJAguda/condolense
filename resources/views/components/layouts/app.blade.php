@@ -40,8 +40,8 @@
                             <div class="w-7 h-7 rounded-full bg-indigo-100 flex items-center justify-center text-indigo-700 font-bold text-xs uppercase">
                                 {{ substr(auth()->user()->name, 0, 1) }}
                             </div>
-                            <span class="hidden sm:inline">{{ auth()->user()->name }}</span>
-                            <svg class="w-3.5 h-3.5 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <span class="hidden sm:inline truncate" style="max-width: 10rem">{{ auth()->user()->name }}</span>
+                            <svg width="12" height="12" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5" class="text-gray-400 flex-shrink-0">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
                             </svg>
                         </button>

@@ -2,7 +2,7 @@
     <x-slot:title>Create Account — CondoLense</x-slot>
 
     <div class="min-h-[70vh] flex items-center justify-center">
-        <div class="w-full max-w-sm">
+        <div class="w-full mx-auto" style="max-width: 24rem">
             <div class="text-center mb-8">
                 <h1 class="text-2xl font-bold text-gray-900">Create your account</h1>
                 <p class="text-gray-500 text-sm mt-1">Start finding condo buyers in Metro Manila</p>
