@@ -42,14 +42,14 @@
                         class="bg-indigo-600 hover:bg-indigo-700 text-white font-semibold px-5 py-2 rounded-lg text-sm transition">
                     Classify with AI
                 </button>
-                <a href="/demo" class="text-gray-500 hover:text-gray-700 text-sm px-5 py-2">
+                <a href="/leads" class="text-gray-500 hover:text-gray-700 text-sm px-5 py-2">
                     Back to leads
                 </a>
             </div>
         </form>
 
         <p class="text-xs text-gray-400 mt-4">
-            Requires a Gemini API key in .env. Classification runs synchronously on submission.
+            Requires a GROQ_API_KEY in .env. Classification runs synchronously on submission.
         </p>
     </div>
 </x-layouts.app>

@@ -42,7 +42,7 @@ class RefreshPostData extends Command
         $totalPulled = $redditResult['pulled'] + $telegramResult['pulled'];
         $totalFailed = $redditResult['failed'] + $telegramResult['failed'];
 
-        $this->info("Done. {$totalPulled} new post(s) pulled across all platforms. Visit /demo to see the new leads.");
+        $this->info("Done. {$totalPulled} new post(s) pulled across all platforms. Visit /leads to see the new leads.");
 
         if ($totalFailed > 0) {
             $this->warn("{$totalFailed} post(s) could not be classified. Run again later to retry.");

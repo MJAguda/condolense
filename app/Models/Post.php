@@ -27,7 +27,6 @@ class Post extends Model
         'ai_score',
         'ai_profile',
         'ai_classified_at',
-        'is_demo',
     ];
 
     protected function casts(): array
@@ -39,7 +38,6 @@ class Post extends Model
             'ai_budget_min' => 'integer',
             'ai_budget_max' => 'integer',
             'ai_score' => 'integer',
-            'is_demo' => 'boolean',
         ];
     }
 

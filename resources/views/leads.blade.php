@@ -5,8 +5,7 @@
         <div>
             <h1 class="text-2xl font-bold text-gray-900">Lead Inbox</h1>
             <p class="text-gray-500 mt-1 text-sm">
-                AI-classified buyer signals from Metro Manila.
-                <span class="text-indigo-600 font-medium">Demo mode</span> — 40 synthetic posts pre-classified by Claude.
+                Real buyer signals from Reddit and Telegram, classified by AI.
             </p>
         </div>
         <a href="/submit"

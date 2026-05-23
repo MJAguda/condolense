@@ -21,15 +21,14 @@ class SubmitPostController extends Controller
             'author_name' => $data['author_name'],
             'content' => $data['content'],
             'posted_at' => now(),
-            'is_demo' => false,
         ]);
 
         try {
             $classify->execute($post);
         } catch (\Throwable) {
-            // Classification is best-effort — proceed even without GEMINI_API_KEY
+            // Classification is best-effort
         }
 
-        return redirect()->route('demo')->with('success', 'Post submitted! AI classification is running in the background.');
+        return redirect()->route('leads')->with('success', 'Post submitted! AI classification is running in the background.');
     }
 }

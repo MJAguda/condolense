@@ -47,7 +47,6 @@ class PullTelegramPostsAction
                     'author_name' => "@{$raw['channel']}",
                     'content' => $raw['content'],
                     'posted_at' => Carbon::createFromTimestamp($raw['posted_at']),
-                    'is_demo' => false,
                 ]);
 
                 $pulled++;

@@ -51,7 +51,7 @@ class PullTelegramPosts extends Command
             $this->warn($result['failed'].' post(s) could not be classified. Run again later to retry.');
         }
 
-        $this->info('Done. Visit /demo to see the new leads.');
+        $this->info('Done. Visit /leads to see the new leads.');
 
         return self::SUCCESS;
     }

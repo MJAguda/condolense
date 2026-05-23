@@ -58,7 +58,6 @@ class PullRedditPostsAction
                 'author_name' => $raw['author'],
                 'content' => $content,
                 'posted_at' => Carbon::createFromTimestamp($raw['created_utc']),
-                'is_demo' => false,
             ]);
 
             $pulled++;

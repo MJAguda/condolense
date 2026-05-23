@@ -15,7 +15,7 @@
                     <span class="text-xs text-gray-400 hidden sm:inline">AI Lead Finder for Metro Manila</span>
                 </a>
                 <div class="flex items-center gap-4 text-sm">
-                    <a href="/demo" class="text-gray-600 hover:text-indigo-600 font-medium">Demo</a>
+                    <a href="/leads" class="text-gray-600 hover:text-indigo-600 font-medium">Lead Inbox</a>
                     <a href="/submit" class="text-gray-600 hover:text-indigo-600 font-medium">Submit a Post</a>
                 </div>
             </div>
