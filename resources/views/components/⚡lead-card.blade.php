@@ -62,7 +62,19 @@ new class extends Component {
                 <span class="text-gray-400 text-xs">·</span>
                 <span class="text-gray-400 text-xs">{{ $post->posted_at->diffForHumans() }}</span>
                 <span class="text-gray-400 text-xs">·</span>
-                <span class="text-gray-400 text-xs">{{ match($post->source) { 'form' => 'Submitted', 'twitter' => 'Twitter/X', default => 'Demo' } }}</span>
+                <span class="inline-flex items-center gap-1 text-gray-400 text-xs">
+                    @if($post->source === 'reddit')
+                        <img src="/logos/reddit.png" width="14" height="14" class="inline-block" alt="Reddit">
+                        Reddit
+                    @elseif($post->source === 'telegram')
+                        <img src="/logos/telegram.png" width="14" height="14" class="inline-block" alt="Telegram">
+                        Telegram
+                    @elseif($post->source === 'form')
+                        Submitted
+                    @else
+                        {{ ucfirst($post->source) }}
+                    @endif
+                </span>
             </div>
 
             <p class="text-gray-700 text-sm leading-relaxed mb-3">{{ $post->content }}</p>
