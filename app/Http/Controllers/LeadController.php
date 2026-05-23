@@ -13,7 +13,7 @@ class LeadController extends Controller
     public function draft(Post $post, DraftOutreachAction $draft): JsonResponse
     {
         try {
-            $lead = $draft->execute($post);
+            $lead = $draft->execute($post, auth()->user());
 
             return response()->json(['message' => $lead->drafted_message]);
         } catch (\Throwable $e) {

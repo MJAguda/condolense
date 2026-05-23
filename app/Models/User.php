@@ -24,6 +24,7 @@ class User extends Authenticatable
         'email',
         'password',
         'phone',
+        'outreach_sample',
         'reddit_username',
         'reddit_access_token',
         'reddit_refresh_token',

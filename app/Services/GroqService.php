@@ -39,12 +39,18 @@ class GroqService
     /**
      * Draft a personalized outreach message for a buyer lead.
      */
-    public function draftOutreach(string $postContent, string $aiProfile): string
+    public function draftOutreach(string $postContent, string $aiProfile, string $outreachSample = ''): string
     {
+        $prompt = "Post:\n{$postContent}\n\nBuyer profile:\n{$aiProfile}";
+
+        if ($outreachSample !== '') {
+            $prompt .= "\n\nAgent's writing style sample (mirror this tone and language):\n{$outreachSample}";
+        }
+
         return $this->chat(
             model: 'llama-3.3-70b-versatile',
             system: $this->outreachSystemPrompt(),
-            prompt: "Post:\n{$postContent}\n\nBuyer profile:\n{$aiProfile}",
+            prompt: $prompt,
             temperature: 0.7,
             maxTokens: 1024,
         ) ?? '';

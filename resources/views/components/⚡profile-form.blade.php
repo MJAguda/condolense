@@ -4,16 +4,26 @@ use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rule;
 use Livewire\Component;
 
-new class extends Component {
+new class extends Component
+{
     public string $name = '';
+
     public string $email = '';
+
     public string $phone = '';
+
+    public string $outreachSample = '';
+
     public bool $profileSaved = false;
 
     public string $currentPassword = '';
+
     public string $newPassword = '';
+
     public string $newPasswordConfirmation = '';
+
     public bool $passwordSaved = false;
+
     public ?string $passwordError = null;
 
     public function mount(): void
@@ -22,6 +32,7 @@ new class extends Component {
         $this->name = $user->name;
         $this->email = $user->email;
         $this->phone = $user->phone ?? '';
+        $this->outreachSample = $user->outreach_sample ?? '';
     }
 
     public function saveProfile(): void
@@ -30,9 +41,15 @@ new class extends Component {
             'name' => ['required', 'string', 'max:100'],
             'email' => ['required', 'email', Rule::unique('users')->ignore(auth()->id())],
             'phone' => ['nullable', 'string', 'max:20'],
+            'outreachSample' => ['nullable', 'string', 'max:1000'],
         ]);
 
-        auth()->user()->update($data);
+        auth()->user()->update([
+            'name' => $data['name'],
+            'email' => $data['email'],
+            'phone' => $data['phone'],
+            'outreach_sample' => $data['outreachSample'],
+        ]);
         $this->profileSaved = true;
     }
 
@@ -100,6 +117,17 @@ new class extends Component {
                 </label>
                 <input type="text" wire:model="phone" placeholder="+63 9XX XXX XXXX"
                        class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            </div>
+
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">
+                    Outreach Style Sample <span class="text-gray-400 font-normal">(optional)</span>
+                </label>
+                <textarea wire:model="outreachSample" rows="4"
+                          placeholder="Paste a sample message you'd typically send to a buyer lead. The AI will mirror your tone and language when drafting outreach."
+                          class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 resize-none @error('outreachSample') border-red-400 @enderror"></textarea>
+                @error('outreachSample') <p class="text-red-500 text-xs mt-1">{{ $message }}</p> @enderror
+                <p class="text-xs text-gray-400 mt-1">Max 1,000 characters. Used only to guide the AI — never sent anywhere.</p>
             </div>
         </div>
 

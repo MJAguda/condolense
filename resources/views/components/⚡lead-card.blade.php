@@ -6,12 +6,15 @@ use App\Models\Post;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
 
-new class extends Component {
+new class extends Component
+{
     #[Locked]
     public Post $post;
 
     public bool $drafting = false;
+
     public bool $showDraft = false;
+
     public string $draftedMessage = '';
 
     public function mount(Post $post): void
@@ -29,11 +32,11 @@ new class extends Component {
         $this->drafting = true;
 
         try {
-            $lead = $action->execute($this->post);
+            $lead = $action->execute($this->post, auth()->user());
             $this->draftedMessage = $lead->drafted_message ?? '';
             $this->showDraft = true;
             $this->post->refresh();
-        } catch (\Throwable $e) {
+        } catch (Throwable $e) {
             $this->draftedMessage = 'Error: '.$e->getMessage();
             $this->showDraft = true;
         } finally {
