@@ -7,7 +7,7 @@ use Illuminate\Console\Command;
 
 class PullTelegramPosts extends Command
 {
-    protected $signature = 'postdata:download:telegram {--no-classify : Store posts without running AI classification}';
+    protected $signature = 'postdata:pull:telegram {--no-classify : Store posts without running AI classification}';
 
     protected $description = 'Pull condo-related posts from public Telegram channels';
 

@@ -7,7 +7,7 @@ use Illuminate\Console\Command;
 
 class PullRedditPosts extends Command
 {
-    protected $signature = 'postdata:download:reddit {--no-classify : Store posts without running AI classification}';
+    protected $signature = 'postdata:pull:reddit {--no-classify : Store posts without running AI classification}';
 
     protected $description = 'Pull condo-related posts from Reddit (r/phinvest, r/Philippines, r/manila)';
 
