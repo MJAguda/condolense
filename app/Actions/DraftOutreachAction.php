@@ -4,15 +4,15 @@ namespace App\Actions;
 
 use App\Models\Lead;
 use App\Models\Post;
-use App\Services\GeminiService;
+use App\Services\GroqService;
 
 class DraftOutreachAction
 {
-    public function __construct(private GeminiService $gemini) {}
+    public function __construct(private GroqService $groq) {}
 
     public function execute(Post $post): Lead
     {
-        $message = $this->gemini->draftOutreach(
+        $message = $this->groq->draftOutreach(
             postContent: $post->content,
             aiProfile: $post->ai_profile ?? '',
         );

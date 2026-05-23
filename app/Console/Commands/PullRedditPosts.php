@@ -17,13 +17,13 @@ class PullRedditPosts extends Command
 
         $classifyImmediately = ! $this->option('no-classify');
 
-        if ($classifyImmediately && ! config('services.gemini.api_key')) {
-            $this->warn('GEMINI_API_KEY not set - posts will be stored without classification.');
+        if ($classifyImmediately && ! config('services.groq.api_key')) {
+            $this->warn('GROQ_API_KEY not set - posts will be stored without classification.');
             $classifyImmediately = false;
         }
 
         if ($classifyImmediately) {
-            $this->info('Classifying posts via Gemini (2.5s delay between calls to respect rate limits)...');
+            $this->info('Classifying posts via Groq (2s delay between calls to respect rate limits)...');
         }
 
         $result = $action->execute($classifyImmediately);
@@ -40,7 +40,7 @@ class PullRedditPosts extends Command
         }
 
         if ($result['failed'] > 0) {
-            $this->warn($result['failed'].' post(s) could not be classified (API error or rate limit). Run again later to retry.');
+            $this->warn($result['failed'].' post(s) could not be classified. Run again later to retry.');
         }
 
         $this->info('Done. Visit /demo to see the new leads.');
