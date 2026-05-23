@@ -23,6 +23,9 @@ class User extends Authenticatable
         'name',
         'email',
         'password',
+        'phone',
+        'reddit_username',
+        'telegram_username',
     ];
 
     /**

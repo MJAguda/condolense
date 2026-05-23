@@ -1,0 +1,46 @@
+<x-layouts.app>
+    <x-slot:title>Sign In — CondoLense</x-slot>
+
+    <div class="min-h-[70vh] flex items-center justify-center">
+        <div class="w-full max-w-sm">
+            <div class="text-center mb-8">
+                <h1 class="text-2xl font-bold text-gray-900">Sign in to CondoLense</h1>
+                <p class="text-gray-500 text-sm mt-1">Your AI-powered lead inbox for Metro Manila</p>
+            </div>
+
+            <form action="{{ route('login.store') }}" method="POST" class="bg-white rounded-xl border border-gray-200 p-6 space-y-4">
+                @csrf
+
+                <div>
+                    <label for="email" class="block text-sm font-medium text-gray-700 mb-1">Email</label>
+                    <input type="email" id="email" name="email" value="{{ old('email') }}" required autofocus
+                           class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 @error('email') border-red-400 @enderror">
+                    @error('email')
+                        <p class="text-red-500 text-xs mt-1">{{ $message }}</p>
+                    @enderror
+                </div>
+
+                <div>
+                    <label for="password" class="block text-sm font-medium text-gray-700 mb-1">Password</label>
+                    <input type="password" id="password" name="password" required
+                           class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                </div>
+
+                <div class="flex items-center gap-2">
+                    <input type="checkbox" id="remember" name="remember" class="rounded border-gray-300 text-indigo-600">
+                    <label for="remember" class="text-sm text-gray-600">Remember me</label>
+                </div>
+
+                <button type="submit"
+                        class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-2 rounded-lg text-sm transition">
+                    Sign In
+                </button>
+            </form>
+
+            <p class="text-center text-sm text-gray-500 mt-4">
+                Don't have an account?
+                <a href="{{ route('register') }}" class="text-indigo-600 hover:text-indigo-800 font-medium">Register</a>
+            </p>
+        </div>
+    </div>
+</x-layouts.app>

@@ -15,6 +15,7 @@
                     <span class="text-xs text-gray-400 hidden sm:inline">AI Lead Finder for Metro Manila</span>
                 </a>
                 <div class="flex items-center gap-4 text-sm">
+                    @auth
                     <div class="relative inline-block"
                          x-data="{ count: 0 }"
                          x-init="
@@ -22,7 +23,7 @@
                              setInterval(() => fetch('/api/leads/unread-count').then(r => r.json()).then(d => count = d.count), 30000);
                          "
                          x-on:lead-read.window="count = $event.detail.count">
-                        <a href="/leads" class="text-gray-600 hover:text-indigo-600" title="Lead Inbox">
+                        <a href="{{ route('leads') }}" class="text-gray-600 hover:text-indigo-600" title="Lead Inbox">
                             <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-6 h-6">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M14.857 17.082a23.848 23.848 0 0 0 5.454-1.31A8.967 8.967 0 0 1 18 9.75V9A6 6 0 0 0 6 9v.75a8.967 8.967 0 0 1-2.312 6.022c1.733.64 3.56 1.085 5.455 1.31m5.714 0a24.255 24.255 0 0 1-5.714 0m5.714 0a3 3 0 1 1-5.715 0" />
                             </svg>
@@ -33,6 +34,39 @@
                               class="absolute -top-1.5 -right-1.5 bg-indigo-600 text-white text-xs font-bold px-1.5 py-0.5 rounded-full min-w-[1.25rem] text-center leading-none pointer-events-none">
                         </span>
                     </div>
+
+                    <div class="relative" x-data="{ open: false }">
+                        <button @click="open = !open" class="flex items-center gap-2 text-gray-600 hover:text-indigo-600">
+                            <div class="w-7 h-7 rounded-full bg-indigo-100 flex items-center justify-center text-indigo-700 font-bold text-xs uppercase">
+                                {{ substr(auth()->user()->name, 0, 1) }}
+                            </div>
+                            <span class="hidden sm:inline">{{ auth()->user()->name }}</span>
+                            <svg class="w-3.5 h-3.5 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+                            </svg>
+                        </button>
+                        <div x-show="open"
+                             @click.outside="open = false"
+                             x-transition:enter="transition ease-out duration-100"
+                             x-transition:enter-start="opacity-0 scale-95"
+                             x-transition:enter-end="opacity-100 scale-100"
+                             class="absolute right-0 mt-2 w-44 bg-white rounded-xl border border-gray-200 shadow-lg py-1 z-50"
+                             style="display:none">
+                            <a href="{{ route('profile') }}" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-50">
+                                My Profile
+                            </a>
+                            <div class="border-t border-gray-100 my-1"></div>
+                            <form method="POST" action="{{ route('logout') }}">
+                                @csrf
+                                <button type="submit" class="w-full text-left px-4 py-2 text-sm text-red-600 hover:bg-red-50">
+                                    Sign Out
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                    @else
+                    <a href="{{ route('login') }}" class="text-gray-600 hover:text-indigo-600 font-medium">Login</a>
+                    @endauth
                 </div>
             </div>
         </nav>
