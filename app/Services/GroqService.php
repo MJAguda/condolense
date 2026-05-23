@@ -4,15 +4,15 @@ namespace App\Services;
 
 use Illuminate\Support\Facades\Http;
 
-class GeminiService
+class GroqService
 {
     private string $apiKey;
 
-    private string $baseUrl = 'https://generativelanguage.googleapis.com/v1beta/models';
+    private string $baseUrl = 'https://api.groq.com/openai/v1';
 
     public function __construct()
     {
-        $this->apiKey = config('services.gemini.api_key') ?? '';
+        $this->apiKey = config('services.groq.api_key') ?? '';
     }
 
     /**
@@ -22,15 +22,14 @@ class GeminiService
      */
     public function classify(string $content): array
     {
-        $text = $this->generate(
-            model: 'gemini-1.5-flash',
+        $text = $this->chat(
+            model: 'llama-3.3-70b-versatile',
             system: $this->classifySystemPrompt(),
             prompt: $content,
             temperature: 0.1,
             maxTokens: 512,
         );
 
-        // Strip markdown code fences if Gemini wraps JSON in ```json ... ```
         $text = preg_replace('/^```(?:json)?\s*/m', '', $text ?? '');
         $text = preg_replace('/^```\s*$/m', '', $text);
 
@@ -42,8 +41,8 @@ class GeminiService
      */
     public function draftOutreach(string $postContent, string $aiProfile): string
     {
-        return $this->generate(
-            model: 'gemini-1.5-flash',
+        return $this->chat(
+            model: 'llama-3.3-70b-versatile',
             system: $this->outreachSystemPrompt(),
             prompt: "Post:\n{$postContent}\n\nBuyer profile:\n{$aiProfile}",
             temperature: 0.7,
@@ -51,32 +50,30 @@ class GeminiService
         ) ?? '';
     }
 
-    private function generate(
+    private function chat(
         string $model,
         string $system,
         string $prompt,
         float $temperature = 0.4,
         int $maxTokens = 512,
     ): ?string {
-        $response = Http::timeout(30)
-            ->post("{$this->baseUrl}/{$model}:generateContent?key={$this->apiKey}", [
-                'systemInstruction' => [
-                    'parts' => [['text' => $system]],
+        $response = Http::withToken($this->apiKey)
+            ->timeout(30)
+            ->post("{$this->baseUrl}/chat/completions", [
+                'model' => $model,
+                'messages' => [
+                    ['role' => 'system', 'content' => $system],
+                    ['role' => 'user', 'content' => $prompt],
                 ],
-                'contents' => [
-                    ['role' => 'user', 'parts' => [['text' => $prompt]]],
-                ],
-                'generationConfig' => [
-                    'temperature' => $temperature,
-                    'maxOutputTokens' => $maxTokens,
-                ],
+                'temperature' => $temperature,
+                'max_tokens' => $maxTokens,
             ]);
 
         if (! $response->successful()) {
-            throw new \RuntimeException('Gemini API error: '.$response->body());
+            throw new \RuntimeException('Groq API error: '.$response->body());
         }
 
-        return $response->json('candidates.0.content.parts.0.text');
+        return $response->json('choices.0.message.content');
     }
 
     private function classifySystemPrompt(): string

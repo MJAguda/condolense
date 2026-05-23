@@ -3,15 +3,15 @@
 namespace App\Actions;
 
 use App\Models\Post;
-use App\Services\GeminiService;
+use App\Services\GroqService;
 
 class ClassifyPostAction
 {
-    public function __construct(private GeminiService $gemini) {}
+    public function __construct(private GroqService $groq) {}
 
     public function execute(Post $post): Post
     {
-        $result = $this->gemini->classify($post->content);
+        $result = $this->groq->classify($post->content);
 
         $post->update([
             'ai_signal' => $result['signal'] ?? 'unclassified',
