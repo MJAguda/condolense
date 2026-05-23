@@ -82,6 +82,27 @@ class GroqService
         return $response->json('choices.0.message.content');
     }
 
+    /**
+     * Extract structured unit details from a raw pasted text block.
+     *
+     * @return array{unit_type: string|null, floor_area: float|null, floor_number: int|null, building: string|null, unit_number: string|null, total_contract_price: float|null, payment_scheme: string|null, monthly_amortization: float|null, downpayment: float|null, downpayment_terms: string|null}
+     */
+    public function extractUnit(string $rawText): array
+    {
+        $text = $this->chat(
+            model: 'llama-3.3-70b-versatile',
+            system: $this->extractUnitSystemPrompt(),
+            prompt: $rawText,
+            temperature: 0.1,
+            maxTokens: 512,
+        );
+
+        $text = preg_replace('/^```(?:json)?\s*/m', '', $text ?? '');
+        $text = preg_replace('/^```\s*$/m', '', $text);
+
+        return json_decode(trim($text), true) ?? [];
+    }
+
     private function classifySystemPrompt(): string
     {
         return <<<'PROMPT'
@@ -104,6 +125,31 @@ Score 40-59: possible buyer but vague
 Score 0-39: noise, sellers, renters
 
 Return ONLY the JSON object, no markdown, no explanation.
+PROMPT;
+    }
+
+    private function extractUnitSystemPrompt(): string
+    {
+        return <<<'PROMPT'
+You are a real estate data extractor for Metro Manila, Philippines.
+
+Extract condo unit details from the given text and return ONLY valid JSON with these fields:
+- unit_type: "studio" | "1br" | "2br" | "3br" | "other" (null if not found)
+- floor_area: number in square meters, decimal allowed (null if not found)
+- floor_number: integer floor number (null if not found)
+- building: building or tower name as a string (null if not found)
+- unit_number: unit number or identifier as a string (null if not found)
+- total_contract_price: total contract price in PHP pesos as a number, no commas (null if not found)
+- payment_scheme: brief description of the payment scheme as a string (null if not found)
+- monthly_amortization: monthly amortization in PHP pesos as a number (null if not found)
+- downpayment: downpayment amount in PHP pesos as a number (null if not found)
+- downpayment_terms: description of downpayment terms as a string (null if not found)
+
+Rules:
+- Convert "M" or "million" to full number (e.g. "5.8M" → 5800000)
+- Convert "K" to thousands (e.g. "28.5K" → 28500)
+- Extract only what is explicitly stated — do not guess or infer
+- Return ONLY the JSON object, no markdown, no explanation
 PROMPT;
     }
 

@@ -3,8 +3,11 @@
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\LeadController;
 use App\Http\Controllers\LeadInboxController;
+use App\Http\Controllers\ProjectController;
 use App\Http\Controllers\SocialAuthController;
+use App\Http\Controllers\UnitController;
 use App\Models\Post;
+use App\Models\Project;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', fn () => view('welcome'));
@@ -24,6 +27,23 @@ Route::middleware('auth')->group(function () {
     Route::patch('/leads/{lead}/status', [LeadController::class, 'status'])->name('leads.status');
 
     Route::get('/profile', fn () => view('profile'))->name('profile');
+
+    // Projects
+    Route::get('/projects', fn () => view('projects'))->name('projects');
+    Route::get('/projects/{project}', function (Project $project) {
+        abort_if($project->user_id !== auth()->id(), 403);
+
+        return view('project', compact('project'));
+    })->name('projects.show');
+    Route::post('/projects', [ProjectController::class, 'store'])->name('projects.store');
+    Route::patch('/projects/{project}', [ProjectController::class, 'update'])->name('projects.update');
+    Route::delete('/projects/{project}', [ProjectController::class, 'destroy'])->name('projects.destroy');
+
+    // Units
+    Route::post('/projects/{project}/units', [UnitController::class, 'store'])->name('projects.units.store');
+    Route::post('/projects/{project}/units/extract', [UnitController::class, 'extract'])->name('projects.units.extract');
+    Route::patch('/projects/{project}/units/{unit}', [UnitController::class, 'update'])->name('projects.units.update');
+    Route::delete('/projects/{project}/units/{unit}', [UnitController::class, 'destroy'])->name('projects.units.destroy');
 
     Route::get('/auth/reddit/redirect', [SocialAuthController::class, 'redditRedirect'])->name('auth.reddit.redirect');
     Route::get('/auth/reddit/callback', [SocialAuthController::class, 'redditCallback'])->name('auth.reddit.callback');
