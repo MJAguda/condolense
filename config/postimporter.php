@@ -16,4 +16,12 @@ return [
         ],
     ],
 
+    'telegram' => [
+        'channels' => [
+            'condoph' => [],
+            'manilacondo' => [],
+            'BGCForSale' => [],
+        ],
+    ],
+
 ];
