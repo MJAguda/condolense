@@ -1,0 +1,5 @@
+pre-commit:
+  commands:
+    pint:
+      glob: "*.php"
+      run: docker compose exec -T laravel.test vendor/bin/pint {staged_files} && git add {staged_files}
