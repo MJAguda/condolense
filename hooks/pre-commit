@@ -1,0 +1,12 @@
+#!/bin/sh
+set -e
+
+echo "Running Laravel Pint..."
+
+docker compose exec -T laravel.test vendor/bin/pint --dirty --format agent
+
+# Re-stage any files Pint reformatted
+MODIFIED=$(git diff --name-only | grep '\.php$' || true)
+if [ -n "$MODIFIED" ]; then
+    echo "$MODIFIED" | xargs git add
+fi
