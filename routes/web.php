@@ -23,6 +23,7 @@ Route::middleware('auth')->group(function () {
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 
     Route::get('/leads', LeadInboxController::class)->name('leads');
+    Route::get('/messenger', fn () => view('messenger'))->name('messenger');
     Route::post('/leads/{post}/draft', [LeadController::class, 'draft'])->name('leads.draft');
     Route::patch('/leads/{lead}/status', [LeadController::class, 'status'])->name('leads.status');
 

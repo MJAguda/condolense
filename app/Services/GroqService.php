@@ -83,6 +83,20 @@ class GroqService
     }
 
     /**
+     * Answer a buyer's Messenger query using their unit's contract data as context.
+     */
+    public function answerFromContract(string $buyerQuestion, string $contractContext): string
+    {
+        return $this->chat(
+            model: 'llama-3.3-70b-versatile',
+            system: $this->contractAnswerSystemPrompt(),
+            prompt: "CONTRACT DATA:\n{$contractContext}\n\nBUYER'S QUESTION:\n{$buyerQuestion}",
+            temperature: 0.4,
+            maxTokens: 1024,
+        ) ?? '';
+    }
+
+    /**
      * Extract structured unit details from a raw pasted text block.
      *
      * @return array{unit_type: string|null, floor_area: float|null, floor_number: int|null, building: string|null, unit_number: string|null, total_contract_price: float|null, payment_scheme: string|null, monthly_amortization: float|null, downpayment: float|null, downpayment_terms: string|null}
@@ -169,6 +183,22 @@ Guidelines:
 - Do NOT use templates — make it feel genuinely personalized
 
 Return only the message text, no subject line, no labels.
+PROMPT;
+    }
+
+    private function contractAnswerSystemPrompt(): string
+    {
+        return <<<'PROMPT'
+You are a professional real estate agent assistant in Metro Manila, Philippines.
+
+A condo owner or buyer has sent a message via Facebook Messenger. You have been given their unit's contract data. Draft a helpful, accurate reply that:
+- Directly answers their question using the specific contract data provided
+- Cites specific details (dates, amounts, contract terms) where relevant
+- Writes in a warm, professional tone — natural mix of Filipino/Taglish and English as Metro Manila agents communicate
+- Stays under 200 words unless the question requires more detail
+- Does NOT invent information absent from the contract data — if the data does not cover the question, say so politely and offer to follow up
+
+Return only the message text — no subject line, no labels.
 PROMPT;
     }
 }

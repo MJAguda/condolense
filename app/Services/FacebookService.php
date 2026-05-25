@@ -33,6 +33,60 @@ class FacebookService
     }
 
     /**
+     * Fetch recent Messenger conversations from a Facebook Page inbox.
+     *
+     * @return array<int, array{thread_id: string, message_id: string, sender_name: string, sender_id: string, message: string, received_at: int}>
+     */
+    public function getPageConversations(string $pageId, string $pageAccessToken): array
+    {
+        $response = Http::timeout(30)
+            ->get(self::GRAPH_URL."/{$pageId}/conversations", [
+                'fields' => 'id,updated_time,messages{id,message,from,created_time}',
+                'limit' => 25,
+                'access_token' => $pageAccessToken,
+            ]);
+
+        if (! $response->successful()) {
+            Log::warning("Facebook: failed to fetch Messenger conversations for page {$pageId}", [
+                'status' => $response->status(),
+                'body' => $response->body(),
+            ]);
+
+            return [];
+        }
+
+        $results = [];
+
+        foreach ($response->json('data', []) as $thread) {
+            foreach ($thread['messages']['data'] ?? [] as $msg) {
+                $senderId = $msg['from']['id'] ?? '';
+
+                // Skip messages sent FROM the page itself
+                if ($senderId === $pageId) {
+                    continue;
+                }
+
+                $text = trim($msg['message'] ?? '');
+
+                if (empty($text)) {
+                    continue;
+                }
+
+                $results[] = [
+                    'thread_id' => $thread['id'],
+                    'message_id' => $msg['id'],
+                    'sender_name' => $msg['from']['name'] ?? 'Unknown',
+                    'sender_id' => $senderId,
+                    'message' => $text,
+                    'received_at' => strtotime($msg['created_time'] ?? 'now'),
+                ];
+            }
+        }
+
+        return $results;
+    }
+
+    /**
      * Fetch recent posts from a public Facebook page via the Graph API.
      *
      * @return array<int, array{id: string, page: string, content: string, posted_at: int, url: string}>
