@@ -3,12 +3,12 @@
 namespace Tests\Feature;
 
 use App\Models\User;
-use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 use Tests\TestCase;
 
 class AuthTest extends TestCase
 {
-    use RefreshDatabase;
+    use LazilyRefreshDatabase;
 
     // ── Registration ─────────────────────────────────────────────────────────
 
@@ -26,7 +26,7 @@ class AuthTest extends TestCase
             'password_confirmation' => 'password123',
         ])->assertRedirect(route('leads'));
 
-        $this->assertDatabaseHas('users', ['email' => 'mark@example.com']);
+        $this->assertModelExists(User::where('email', 'mark@example.com')->first());
         $this->assertAuthenticated();
     }
 

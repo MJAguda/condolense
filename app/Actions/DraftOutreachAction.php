@@ -21,7 +21,7 @@ class DraftOutreachAction
 
         return Lead::updateOrCreate(
             ['post_id' => $post->id],
-            ['drafted_message' => $message, 'status' => 'new'],
+            ['drafted_message' => $message, 'status' => 'new', 'user_id' => $agent?->id],
         );
     }
 }

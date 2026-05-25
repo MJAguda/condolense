@@ -12,6 +12,8 @@ class LeadController extends Controller
 {
     public function draft(Post $post, DraftOutreachAction $draft): JsonResponse
     {
+        abort_if($post->user_id !== null && $post->user_id !== auth()->id(), 403);
+
         try {
             $lead = $draft->execute($post, auth()->user());
 
@@ -23,6 +25,8 @@ class LeadController extends Controller
 
     public function status(Request $request, Lead $lead): JsonResponse
     {
+        abort_if($lead->user_id !== null && $lead->user_id !== auth()->id(), 403);
+
         $data = $request->validate([
             'status' => ['required', 'in:new,contacted,replied,qualified,converted,dismissed'],
         ]);

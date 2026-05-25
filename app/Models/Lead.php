@@ -2,12 +2,14 @@
 
 namespace App\Models;
 
+use Database\Factories\LeadFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class Lead extends Model
 {
+    /** @use HasFactory<LeadFactory> */
     use HasFactory;
 
     protected $fillable = [
@@ -17,13 +19,6 @@ class Lead extends Model
         'drafted_message',
         'notes',
     ];
-
-    protected function casts(): array
-    {
-        return [
-            'status' => 'string',
-        ];
-    }
 
     public function post(): BelongsTo
     {

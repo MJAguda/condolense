@@ -48,7 +48,7 @@ new class extends Component
     {
         $lead = Lead::firstOrCreate(
             ['post_id' => $this->post->id],
-            ['status' => 'new'],
+            ['status' => 'new', 'user_id' => auth()->id()],
         );
         $lead->update(['status' => $status]);
         $this->post->refresh();
@@ -83,7 +83,7 @@ new class extends Component
                     <a href="{{ $post->sourceUrl() }}"
                        target="_blank"
                        rel="noopener noreferrer"
-                       onclick="fetch('/api/leads/{{ $post->id }}/read').then(r => r.json()).then(d => window.dispatchEvent(new CustomEvent('lead-read', { detail: d })))"
+                       onclick="fetch('{{ route('leads.read', $post) }}').then(r => r.json()).then(d => window.dispatchEvent(new CustomEvent('lead-read', { detail: d })))"
                        class="text-xs text-indigo-500 hover:text-indigo-700 font-medium">
                         View Original ↗
                     </a>

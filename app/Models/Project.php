@@ -20,6 +20,7 @@ class Project extends Model
         'location',
         'address',
         'description',
+        'contract_template',
     ];
 
     public function user(): BelongsTo

@@ -30,9 +30,9 @@ class UnitController extends Controller
     {
         $this->authorizeProject($project);
 
-        $request->validate(['raw_text' => ['required', 'string', 'max:5000']]);
+        $data = $request->validate(['raw_text' => ['required', 'string', 'max:5000']]);
 
-        $extracted = $action->execute($request->raw_text);
+        $extracted = $action->execute($data['raw_text']);
 
         return response()->json($extracted);
     }

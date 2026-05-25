@@ -3,7 +3,9 @@
 use App\Actions\ExtractUnitDetailsAction;
 use App\Models\Project;
 use App\Models\Unit;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Storage;
+use Livewire\Attributes\Computed;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
 use Livewire\WithFileUploads;
@@ -80,7 +82,8 @@ new class extends Component
         $this->project = $project;
     }
 
-    public function units()
+    #[Computed]
+    public function units(): Collection
     {
         return $this->project->units()->latest()->get();
     }
@@ -209,7 +212,9 @@ new class extends Component
         ];
 
         if ($this->editingUnitId) {
-            Unit::findOrFail($this->editingUnitId)->update($payload);
+            $unit = Unit::findOrFail($this->editingUnitId);
+            abort_if($unit->project_id !== $this->project->id, 403);
+            $unit->update($payload);
         } else {
             $this->project->units()->create($payload);
         }
@@ -220,11 +225,13 @@ new class extends Component
 
     public function updateUnitStatus(Unit $unit, string $status): void
     {
+        abort_if($unit->project_id !== $this->project->id, 403);
         $unit->update(['status' => $status]);
     }
 
     public function deleteUnit(Unit $unit): void
     {
+        abort_if($unit->project_id !== $this->project->id, 403);
         $unit->delete();
     }
 
@@ -546,7 +553,7 @@ new class extends Component
     @endif
 
     {{-- Units list --}}
-    @php $units = $this->units(); @endphp
+    @php $units = $this->units; @endphp
 
     @if($units->isEmpty())
         <div class="text-center py-12 bg-white rounded-xl border border-gray-200">

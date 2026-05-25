@@ -1,6 +1,8 @@
 <?php
 
 use App\Models\Project;
+use Illuminate\Database\Eloquent\Collection;
+use Livewire\Attributes\Computed;
 use Livewire\Component;
 
 new class extends Component
@@ -21,7 +23,8 @@ new class extends Component
 
     public bool $saved = false;
 
-    public function projects()
+    #[Computed]
+    public function projects(): Collection
     {
         return auth()->user()->projects()->withCount('units')->latest()->get();
     }
@@ -160,7 +163,7 @@ new class extends Component
     @endif
 
     {{-- Projects Grid --}}
-    @php $projects = $this->projects(); @endphp
+    @php $projects = $this->projects; @endphp
 
     @if($projects->isEmpty())
         <div class="text-center py-16 bg-white rounded-xl border border-gray-200">
