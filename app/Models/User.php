@@ -31,6 +31,9 @@ class User extends Authenticatable
         'reddit_token_expires_at',
         'telegram_username',
         'telegram_id',
+        'facebook_page_id',
+        'facebook_page_name',
+        'facebook_page_access_token',
     ];
 
     /**
@@ -43,6 +46,7 @@ class User extends Authenticatable
         'remember_token',
         'reddit_access_token',
         'reddit_refresh_token',
+        'facebook_page_access_token',
     ];
 
     /**

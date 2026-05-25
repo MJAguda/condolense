@@ -16,8 +16,8 @@ class PullMessengerAction
      */
     public function execute(User $agent): array
     {
-        $pageId = config('services.facebook.page_id');
-        $pageAccessToken = config('services.facebook.page_access_token');
+        $pageId = $agent->facebook_page_id;
+        $pageAccessToken = $agent->facebook_page_access_token;
 
         $messages = $this->facebook->getPageConversations($pageId, $pageAccessToken);
 

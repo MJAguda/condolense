@@ -46,6 +46,10 @@ Route::middleware('auth')->group(function () {
     Route::patch('/projects/{project}/units/{unit}', [UnitController::class, 'update'])->name('projects.units.update');
     Route::delete('/projects/{project}/units/{unit}', [UnitController::class, 'destroy'])->name('projects.units.destroy');
 
+    Route::get('/auth/facebook/redirect', [SocialAuthController::class, 'facebookRedirect'])->name('auth.facebook.redirect');
+    Route::get('/auth/facebook/callback', [SocialAuthController::class, 'facebookCallback'])->name('auth.facebook.callback');
+    Route::post('/auth/facebook/disconnect', [SocialAuthController::class, 'facebookDisconnect'])->name('auth.facebook.disconnect');
+
     Route::get('/auth/reddit/redirect', [SocialAuthController::class, 'redditRedirect'])->name('auth.reddit.redirect');
     Route::get('/auth/reddit/callback', [SocialAuthController::class, 'redditCallback'])->name('auth.reddit.callback');
     Route::post('/auth/reddit/disconnect', [SocialAuthController::class, 'redditDisconnect'])->name('auth.reddit.disconnect');

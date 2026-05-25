@@ -139,10 +139,11 @@ new class extends Component
             @endif
         </div>
         <div class="flex items-center gap-3">
-            @if(!config('services.facebook.page_id') || !config('services.facebook.page_access_token'))
-                <span class="text-xs text-amber-600 bg-amber-50 border border-amber-200 px-3 py-1.5 rounded-lg">
-                    Set FACEBOOK_PAGE_ID and FACEBOOK_PAGE_ACCESS_TOKEN in .env to enable pulling
-                </span>
+            @if(!auth()->user()->facebook_page_access_token)
+                <a href="{{ route('profile') }}"
+                   class="text-xs text-amber-600 bg-amber-50 border border-amber-200 px-3 py-1.5 rounded-lg hover:bg-amber-100 transition">
+                    Connect your Facebook Page on your profile to enable pulling →
+                </a>
             @else
                 <button wire:click="pullMessages"
                         wire:loading.attr="disabled"

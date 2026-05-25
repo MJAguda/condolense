@@ -14,12 +14,6 @@ class PullMessengerMessages extends Command
 
     public function handle(PullMessengerAction $action): int
     {
-        if (! config('services.facebook.page_id') || ! config('services.facebook.page_access_token')) {
-            $this->warn('FACEBOOK_PAGE_ID or FACEBOOK_PAGE_ACCESS_TOKEN not set in .env.');
-
-            return self::FAILURE;
-        }
-
         $userId = $this->option('user');
         $agent = $userId
             ? User::findOrFail($userId)
@@ -31,7 +25,13 @@ class PullMessengerMessages extends Command
             return self::FAILURE;
         }
 
-        $this->info('Pulling Messenger messages for page: '.config('services.facebook.page_id'));
+        if (! $agent->facebook_page_access_token || ! $agent->facebook_page_id) {
+            $this->warn("User [{$agent->name}] has not connected a Facebook Page. Visit /profile to connect.");
+
+            return self::FAILURE;
+        }
+
+        $this->info("Pulling Messenger messages for page: {$agent->facebook_page_name} ({$agent->facebook_page_id})");
 
         $result = $action->execute($agent);
 
