@@ -47,6 +47,15 @@ class UnitFactory extends Factory
             'raw_text' => null,
             'ai_extracted' => false,
             'ai_approved' => true,
+            'owner_name' => null,
+            'owner_email' => null,
+            'owner_phone' => null,
+            'owner_address' => null,
+            'co_owner_name' => null,
+            'contract_number' => null,
+            'contract_date' => null,
+            'turnover_date' => null,
+            'contract_notes' => null,
         ];
     }
 
@@ -68,5 +77,20 @@ class UnitFactory extends Factory
     public function aiExtracted(): static
     {
         return $this->state(['ai_extracted' => true, 'ai_approved' => true]);
+    }
+
+    public function withOwner(): static
+    {
+        return $this->state([
+            'owner_name' => fake()->name(),
+            'owner_email' => fake()->safeEmail(),
+            'owner_phone' => fake()->numerify('09#########'),
+            'owner_address' => fake()->address(),
+            'co_owner_name' => fake()->optional(0.4)->name(),
+            'contract_number' => 'CTS-'.fake()->numerify('######'),
+            'contract_date' => fake()->dateTimeBetween('-2 years', '-1 month')->format('Y-m-d'),
+            'turnover_date' => fake()->optional(0.7)->dateTimeBetween('now', '+3 years')?->format('Y-m-d'),
+            'contract_notes' => fake()->optional(0.5)->sentence(),
+        ]);
     }
 }

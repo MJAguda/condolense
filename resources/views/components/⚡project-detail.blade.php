@@ -3,11 +3,15 @@
 use App\Actions\ExtractUnitDetailsAction;
 use App\Models\Project;
 use App\Models\Unit;
+use Illuminate\Support\Facades\Storage;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
+use Livewire\WithFileUploads;
 
 new class extends Component
 {
+    use WithFileUploads;
+
     #[Locked]
     public Project $project;
 
@@ -46,6 +50,30 @@ new class extends Component
 
     public string $status = 'available';
 
+    // Owner & contract fields
+    public string $ownerName = '';
+
+    public string $ownerEmail = '';
+
+    public string $ownerPhone = '';
+
+    public string $ownerAddress = '';
+
+    public string $coOwnerName = '';
+
+    public string $contractNumber = '';
+
+    public string $contractDate = '';
+
+    public string $turnoverDate = '';
+
+    public string $contractNotes = '';
+
+    // Contract PDF
+    public $contractPdf = null;  // temporary Livewire upload
+
+    public ?string $existingPdfPath = null;  // stored path of current PDF
+
     public function mount(Project $project): void
     {
         abort_if($project->user_id !== auth()->id(), 403);
@@ -77,6 +105,17 @@ new class extends Component
         $this->downpayment = $unit->downpayment ? (string) $unit->downpayment : '';
         $this->downpaymentTerms = $unit->downpayment_terms ?? '';
         $this->status = $unit->status;
+        $this->ownerName = $unit->owner_name ?? '';
+        $this->ownerEmail = $unit->owner_email ?? '';
+        $this->ownerPhone = $unit->owner_phone ?? '';
+        $this->ownerAddress = $unit->owner_address ?? '';
+        $this->coOwnerName = $unit->co_owner_name ?? '';
+        $this->contractNumber = $unit->contract_number ?? '';
+        $this->contractDate = $unit->contract_date?->format('Y-m-d') ?? '';
+        $this->turnoverDate = $unit->turnover_date?->format('Y-m-d') ?? '';
+        $this->contractNotes = $unit->contract_notes ?? '';
+        $this->existingPdfPath = $unit->contract_pdf_path;
+        $this->contractPdf = null;
         $this->rawText = '';
         $this->aiExtracted = false;
         $this->editingUnitId = $unit->id;
@@ -122,7 +161,25 @@ new class extends Component
             'downpayment' => ['nullable', 'numeric', 'min:0'],
             'downpaymentTerms' => ['nullable', 'string', 'max:255'],
             'status' => ['required', 'in:available,reserved,sold'],
+            'ownerName' => ['nullable', 'string', 'max:150'],
+            'ownerEmail' => ['nullable', 'email', 'max:150'],
+            'ownerPhone' => ['nullable', 'string', 'max:30'],
+            'ownerAddress' => ['nullable', 'string', 'max:500'],
+            'coOwnerName' => ['nullable', 'string', 'max:150'],
+            'contractNumber' => ['nullable', 'string', 'max:100'],
+            'contractDate' => ['nullable', 'date'],
+            'turnoverDate' => ['nullable', 'date'],
+            'contractNotes' => ['nullable', 'string', 'max:5000'],
+            'contractPdf' => ['nullable', 'file', 'mimes:pdf', 'max:10240'],
         ]);
+
+        $pdfPath = $this->existingPdfPath;
+        if ($this->contractPdf) {
+            if ($pdfPath) {
+                Storage::disk('public')->delete($pdfPath);
+            }
+            $pdfPath = $this->contractPdf->store('contracts', 'public');
+        }
 
         $payload = [
             'unit_type' => $data['unitType'],
@@ -139,6 +196,16 @@ new class extends Component
             'raw_text' => $this->rawText ?: null,
             'ai_extracted' => $this->aiExtracted,
             'ai_approved' => true,
+            'owner_name' => $data['ownerName'] ?: null,
+            'owner_email' => $data['ownerEmail'] ?: null,
+            'owner_phone' => $data['ownerPhone'] ?: null,
+            'owner_address' => $data['ownerAddress'] ?: null,
+            'co_owner_name' => $data['coOwnerName'] ?: null,
+            'contract_number' => $data['contractNumber'] ?: null,
+            'contract_date' => $data['contractDate'] ?: null,
+            'turnover_date' => $data['turnoverDate'] ?: null,
+            'contract_notes' => $data['contractNotes'] ?: null,
+            'contract_pdf_path' => $pdfPath,
         ];
 
         if ($this->editingUnitId) {
@@ -180,6 +247,17 @@ new class extends Component
         $this->downpayment = '';
         $this->downpaymentTerms = '';
         $this->status = 'available';
+        $this->ownerName = '';
+        $this->ownerEmail = '';
+        $this->ownerPhone = '';
+        $this->ownerAddress = '';
+        $this->coOwnerName = '';
+        $this->contractNumber = '';
+        $this->contractDate = '';
+        $this->turnoverDate = '';
+        $this->contractNotes = '';
+        $this->contractPdf = null;
+        $this->existingPdfPath = null;
         $this->rawText = '';
         $this->aiExtracted = false;
         $this->editingUnitId = null;
@@ -211,7 +289,8 @@ new class extends Component
 
     {{-- Unit form --}}
     @if($showUnitForm)
-        <div class="bg-white rounded-xl border border-indigo-200 shadow-sm p-6 mb-6">
+        <div class="bg-white rounded-xl border border-indigo-200 shadow-sm p-6 mb-6"
+             x-init="$el.scrollIntoView({behavior: 'smooth', block: 'start'})">
             <h3 class="text-base font-semibold text-gray-900 mb-4">
                 {{ $editingUnitId ? 'Edit Unit' : 'Add Unit' }}
             </h3>
@@ -323,7 +402,7 @@ new class extends Component
                 {{-- Status --}}
                 <div>
                     <label class="block text-sm font-medium text-gray-700 mb-1">Status</label>
-                    <select wire:model="status"
+                    <select wire:model.live="status"
                             class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
                         <option value="available">Available</option>
                         <option value="reserved">Reserved</option>
@@ -345,7 +424,115 @@ new class extends Component
                     <input type="text" wire:model="downpaymentTerms" placeholder="e.g. 10% over 24 months"
                            class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
                 </div>
+
+                {{-- Contract PDF — always visible --}}
+                <div class="sm:col-span-2 lg:col-span-3">
+                    <label class="block text-sm font-medium text-gray-700 mb-1">
+                        Contract PDF
+                        <span class="text-gray-400 font-normal">(optional, max 10 MB)</span>
+                    </label>
+                    @if($existingPdfPath)
+                        <div class="flex items-center gap-3 mb-2 text-sm">
+                            <a href="{{ Storage::disk('public')->url($existingPdfPath) }}"
+                               target="_blank"
+                               class="text-indigo-600 hover:text-indigo-800 font-medium underline">
+                                View current contract PDF
+                            </a>
+                            <span class="text-gray-400">— upload a new file below to replace it</span>
+                        </div>
+                    @else
+                        <p class="text-xs text-amber-600 mb-2">No contract uploaded yet — attach a PDF below.</p>
+                    @endif
+                    <input type="file" wire:model="contractPdf" accept=".pdf"
+                           class="w-full text-sm text-gray-600 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-sm file:font-semibold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100">
+                    @error('contractPdf') <p class="text-red-500 text-xs mt-1">{{ $message }}</p> @enderror
+                    @if($contractPdf)
+                        <p class="text-xs text-green-600 mt-1">Ready to upload: {{ $contractPdf->getClientOriginalName() }}</p>
+                    @endif
+                </div>
             </div>
+
+            {{-- Owner & Contract section — shown when status is reserved or sold --}}
+            @if(in_array($status, ['reserved', 'sold']))
+                <div class="mt-6 border-t border-gray-200 pt-6">
+                    <h4 class="text-sm font-semibold text-gray-700 mb-4">Owner & Contract Details</h4>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                        {{-- Owner Name --}}
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Owner Name</label>
+                            <input type="text" wire:model="ownerName" placeholder="e.g. Juan dela Cruz"
+                                   class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 @error('ownerName') border-red-400 @enderror">
+                            @error('ownerName') <p class="text-red-500 text-xs mt-1">{{ $message }}</p> @enderror
+                        </div>
+
+                        {{-- Co-owner --}}
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Co-owner / Spouse <span class="text-gray-400 font-normal">(optional)</span></label>
+                            <input type="text" wire:model="coOwnerName" placeholder="e.g. Maria dela Cruz"
+                                   class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                        </div>
+
+                        {{-- Owner Phone --}}
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Phone <span class="text-gray-400 font-normal">(optional)</span></label>
+                            <input type="text" wire:model="ownerPhone" placeholder="e.g. 09171234567"
+                                   class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                        </div>
+
+                        {{-- Owner Email --}}
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Email <span class="text-gray-400 font-normal">(optional)</span></label>
+                            <input type="email" wire:model="ownerEmail" placeholder="e.g. juan@email.com"
+                                   class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 @error('ownerEmail') border-red-400 @enderror">
+                            @error('ownerEmail') <p class="text-red-500 text-xs mt-1">{{ $message }}</p> @enderror
+                        </div>
+
+                        {{-- Contract Number --}}
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Contract No. <span class="text-gray-400 font-normal">(optional)</span></label>
+                            <input type="text" wire:model="contractNumber" placeholder="e.g. CTS-2024-001"
+                                   class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                        </div>
+
+                        {{-- Contract Date --}}
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Contract Date <span class="text-gray-400 font-normal">(optional)</span></label>
+                            <input type="date" wire:model="contractDate"
+                                   class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 @error('contractDate') border-red-400 @enderror">
+                            @error('contractDate') <p class="text-red-500 text-xs mt-1">{{ $message }}</p> @enderror
+                        </div>
+
+                        {{-- Turnover Date --}}
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Turnover Date <span class="text-gray-400 font-normal">(optional)</span></label>
+                            <input type="date" wire:model="turnoverDate"
+                                   class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 @error('turnoverDate') border-red-400 @enderror">
+                            @error('turnoverDate') <p class="text-red-500 text-xs mt-1">{{ $message }}</p> @enderror
+                        </div>
+
+                        {{-- Owner Address --}}
+                        <div class="sm:col-span-2">
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Owner Address <span class="text-gray-400 font-normal">(optional)</span></label>
+                            <input type="text" wire:model="ownerAddress" placeholder="Permanent address"
+                                   class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                        </div>
+
+                        {{-- Contract Notes --}}
+                        <div class="sm:col-span-2 lg:col-span-3">
+                            <label class="block text-sm font-medium text-gray-700 mb-1">
+                                Special Clauses or Amendments
+                                <span class="text-gray-400 font-normal">(optional)</span>
+                            </label>
+                            <textarea wire:model="contractNotes" rows="3"
+                                      placeholder="e.g. Agent agreed to paint walls prior to turnover. Warranty on HVAC extended to 2 years per verbal agreement on 2024-03-15."
+                                      class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 resize-y @error('contractNotes') border-red-400 @enderror"></textarea>
+                            @error('contractNotes') <p class="text-red-500 text-xs mt-1">{{ $message }}</p> @enderror
+                        </div>
+
+                    </div>
+                </div>
+            @endif
 
             <div class="flex items-center gap-3 mt-5">
                 <button wire:click="saveUnit" wire:loading.attr="disabled"
@@ -405,6 +592,19 @@ new class extends Component
                                         {{ collect([$unit->building, $unit->unit_number ? '#'.$unit->unit_number : null])->filter()->join(' · ') }}
                                     </p>
                                 @endif
+                                @if($unit->owner_name)
+                                    <p class="text-xs text-indigo-500 mt-0.5">{{ $unit->owner_name }}</p>
+                                @endif
+                                @if($unit->contract_pdf_path)
+                                    <a href="{{ Storage::disk('public')->url($unit->contract_pdf_path) }}"
+                                       target="_blank"
+                                       class="text-xs text-gray-400 hover:text-indigo-600 mt-0.5 inline-flex items-center gap-0.5">
+                                        <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+                                            <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 0 0-3.375-3.375h-1.5A1.125 1.125 0 0 1 13.5 7.125v-1.5a3.375 3.375 0 0 0-3.375-3.375H8.25m.75 12 3 3m0 0 3-3m-3 3v-6m-1.5-9H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 0 0-9-9Z" />
+                                        </svg>
+                                        Contract PDF
+                                    </a>
+                                @endif
                             </td>
                             <td class="px-4 py-3 text-gray-600">
                                 <p>{{ number_format($unit->floor_area, 0) }} sqm
@@ -443,10 +643,12 @@ new class extends Component
                             <td class="px-4 py-3">
                                 <div class="flex items-center gap-1 justify-end">
                                     <button wire:click="openEdit({{ $unit->id }})"
-                                            class="text-gray-300 hover:text-indigo-500 p-1 transition" title="Edit">
-                                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+                                            style="background:#eef2ff;color:#4f46e5;font-size:.7rem;font-weight:600;padding:.25rem .65rem;border-radius:.5rem;border:none;cursor:pointer;display:inline-flex;align-items:center;gap:.25rem"
+                                            title="Edit unit">
+                                        <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
                                             <path stroke-linecap="round" stroke-linejoin="round" d="m16.862 4.487 1.687-1.688a1.875 1.875 0 1 1 2.652 2.652L10.582 16.07a4.5 4.5 0 0 1-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 0 1 1.13-1.897l8.932-8.931Z" />
                                         </svg>
+                                        Edit
                                     </button>
                                     <button wire:click="deleteUnit({{ $unit->id }})"
                                             wire:confirm="Delete this unit?"

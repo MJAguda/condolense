@@ -73,6 +73,15 @@ class UnitController extends Controller
             'raw_text' => ['nullable', 'string', 'max:5000'],
             'ai_extracted' => ['boolean'],
             'ai_approved' => ['boolean'],
+            'owner_name' => ['nullable', 'string', 'max:150'],
+            'owner_email' => ['nullable', 'email', 'max:150'],
+            'owner_phone' => ['nullable', 'string', 'max:30'],
+            'owner_address' => ['nullable', 'string', 'max:500'],
+            'co_owner_name' => ['nullable', 'string', 'max:150'],
+            'contract_number' => ['nullable', 'string', 'max:100'],
+            'contract_date' => ['nullable', 'date'],
+            'turnover_date' => ['nullable', 'date'],
+            'contract_notes' => ['nullable', 'string', 'max:5000'],
         ]);
     }
 }

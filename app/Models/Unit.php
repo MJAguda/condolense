@@ -28,6 +28,16 @@ class Unit extends Model
         'raw_text',
         'ai_extracted',
         'ai_approved',
+        'owner_name',
+        'owner_email',
+        'owner_phone',
+        'owner_address',
+        'co_owner_name',
+        'contract_number',
+        'contract_date',
+        'turnover_date',
+        'contract_notes',
+        'contract_pdf_path',
     ];
 
     protected function casts(): array
@@ -40,6 +50,8 @@ class Unit extends Model
             'floor_number' => 'integer',
             'ai_extracted' => 'boolean',
             'ai_approved' => 'boolean',
+            'contract_date' => 'date',
+            'turnover_date' => 'date',
         ];
     }
 
