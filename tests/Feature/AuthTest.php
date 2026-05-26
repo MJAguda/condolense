@@ -104,6 +104,29 @@ class AuthTest extends TestCase
         $this->assertGuest();
     }
 
+    // ── Facebook Login ────────────────────────────────────────────────────────
+
+    public function test_facebook_login_redirect_is_accessible_to_guests(): void
+    {
+        $this->get(route('auth.facebook.login'))->assertRedirect();
+    }
+
+    public function test_facebook_login_callback_rejects_invalid_state(): void
+    {
+        $this->withSession(['facebook_login_state' => 'valid-state'])
+            ->get(route('auth.facebook.login.callback', ['code' => 'abc', 'state' => 'wrong-state']))
+            ->assertRedirect(route('login'))
+            ->assertSessionHas('error');
+    }
+
+    public function test_facebook_login_callback_handles_denied_authorization(): void
+    {
+        $this->withSession(['facebook_login_state' => 'state123'])
+            ->get(route('auth.facebook.login.callback', ['error' => 'access_denied', 'state' => 'state123']))
+            ->assertRedirect(route('login'))
+            ->assertSessionHas('error');
+    }
+
     // ── Guest redirects ───────────────────────────────────────────────────────
 
     public function test_guests_are_redirected_from_leads(): void

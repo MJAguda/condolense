@@ -50,6 +50,20 @@
                 </button>
             </form>
 
+            @if(config('services.facebook.app_id'))
+                <div class="flex items-center gap-3 my-4">
+                    <div class="flex-1 border-t border-gray-200"></div>
+                    <span class="text-xs text-gray-400">or</span>
+                    <div class="flex-1 border-t border-gray-200"></div>
+                </div>
+
+                <a href="{{ route('auth.facebook.login') }}"
+                   class="flex items-center justify-center gap-2 w-full border border-gray-300 hover:bg-gray-50 text-gray-700 font-semibold py-2 rounded-lg text-sm transition">
+                    <img src="/logos/facebook.png" width="18" height="18" alt="Facebook">
+                    Continue with Facebook
+                </a>
+            @endif
+
             <p class="text-center text-sm text-gray-500 mt-4">
                 Already have an account?
                 <a href="{{ route('login') }}" class="text-indigo-600 hover:text-indigo-800 font-medium">Sign in</a>
