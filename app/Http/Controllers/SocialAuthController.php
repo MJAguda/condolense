@@ -93,7 +93,7 @@ class SocialAuthController extends Controller
         $request->session()->put('facebook_oauth_state', $state);
 
         $url = 'https://www.facebook.com/v20.0/dialog/oauth?'.http_build_query([
-            'client_id' => config('services.facebook.app_id'),
+            'client_id' => config('services.facebook.business_app_id'),
             'redirect_uri' => route('auth.facebook.callback'),
             'scope' => 'pages_messaging,pages_read_engagement,pages_show_list',
             'state' => $state,
@@ -115,8 +115,8 @@ class SocialAuthController extends Controller
 
         // Exchange code for short-lived user token
         $tokenResponse = Http::get('https://graph.facebook.com/v20.0/oauth/access_token', [
-            'client_id' => config('services.facebook.app_id'),
-            'client_secret' => config('services.facebook.app_secret'),
+            'client_id' => config('services.facebook.business_app_id'),
+            'client_secret' => config('services.facebook.business_app_secret'),
             'redirect_uri' => route('auth.facebook.callback'),
             'code' => $request->input('code'),
         ]);
@@ -130,8 +130,8 @@ class SocialAuthController extends Controller
         // Exchange for long-lived user token (valid ~60 days)
         $longTokenResponse = Http::get('https://graph.facebook.com/v20.0/oauth/access_token', [
             'grant_type' => 'fb_exchange_token',
-            'client_id' => config('services.facebook.app_id'),
-            'client_secret' => config('services.facebook.app_secret'),
+            'client_id' => config('services.facebook.business_app_id'),
+            'client_secret' => config('services.facebook.business_app_secret'),
             'fb_exchange_token' => $shortLivedToken,
         ]);
 

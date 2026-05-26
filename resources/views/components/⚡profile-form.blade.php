@@ -240,10 +240,10 @@ new class extends Component
                             <p class="text-xs text-green-600">
                                 Connected: <span class="font-semibold">{{ auth()->user()->facebook_page_name }}</span>
                             </p>
-                        @elseif(config('services.facebook.app_id'))
+                        @elseif(config('services.facebook.business_app_id'))
                             <p class="text-xs text-gray-400">Not connected — connect to pull Messenger messages</p>
                         @else
-                            <p class="text-xs text-gray-400">Set FACEBOOK_APP_ID in .env to enable</p>
+                            <p class="text-xs text-gray-400">Set FACEBOOK_APP_ID_BUSINESS in .env to enable</p>
                         @endif
                     </div>
                 </div>
@@ -256,7 +256,7 @@ new class extends Component
                             Disconnect
                         </button>
                     </form>
-                @elseif(config('services.facebook.app_id'))
+                @elseif(config('services.facebook.business_app_id'))
                     <a href="{{ route('auth.facebook.redirect') }}"
                        class="text-xs font-medium text-white bg-blue-600 hover:bg-blue-700 px-3 py-1.5 rounded-lg transition">
                         Connect Facebook Page

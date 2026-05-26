@@ -37,7 +37,7 @@
                 </button>
             </form>
 
-            @if(config('services.facebook.app_id'))
+            @if(config('services.facebook.consumer_app_id'))
                 <div class="flex items-center gap-3 my-4">
                     <div class="flex-1 border-t border-gray-200"></div>
                     <span class="text-xs text-gray-400">or</span>

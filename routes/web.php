@@ -6,6 +6,7 @@ use App\Http\Controllers\LeadInboxController;
 use App\Http\Controllers\ProjectController;
 use App\Http\Controllers\SocialAuthController;
 use App\Http\Controllers\UnitController;
+use App\Http\Controllers\WebhookController;
 use App\Models\Post;
 use App\Models\Project;
 use Illuminate\Support\Facades\Route;
@@ -72,3 +73,7 @@ Route::middleware('auth')->group(function () {
 Route::get('/api/leads/unread-count', fn () => response()->json([
     'count' => Post::where('ai_signal', 'buyer')->whereNull('read_at')->count(),
 ]))->name('leads.unread-count');
+
+// Facebook Messenger webhook — no auth, CSRF excluded in bootstrap/app.php
+Route::get('/webhook/facebook', [WebhookController::class, 'verify'])->name('webhook.facebook.verify');
+Route::post('/webhook/facebook', [WebhookController::class, 'receive'])->name('webhook.facebook.receive');

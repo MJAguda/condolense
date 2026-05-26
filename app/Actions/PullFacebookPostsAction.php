@@ -21,8 +21,8 @@ class PullFacebookPostsAction
         $pages = config('postimporter.facebook.pages', []);
 
         $appToken = $this->facebook->getAppAccessToken(
-            config('services.facebook.app_id', ''),
-            config('services.facebook.app_secret', ''),
+            config('services.facebook.business_app_id', ''),
+            config('services.facebook.business_app_secret', ''),
         );
 
         $pulled = 0;

@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 
@@ -84,6 +85,47 @@ class FacebookService
         }
 
         return $results;
+    }
+
+    /**
+     * Send a Messenger reply from the Page to a client.
+     */
+    public function sendMessage(string $pageAccessToken, string $recipientId, string $text): bool
+    {
+        $response = Http::retry([100, 500], fn (\Throwable $e) => $e instanceof ConnectionException)
+            ->timeout(15)
+            ->connectTimeout(5)
+            ->post(self::GRAPH_URL.'/me/messages', [
+                'recipient' => ['id' => $recipientId],
+                'message' => ['text' => $text],
+                'access_token' => $pageAccessToken,
+            ]);
+
+        if (! $response->successful()) {
+            Log::warning('Facebook: failed to send Messenger reply', [
+                'recipient' => $recipientId,
+                'status' => $response->status(),
+                'body' => $response->body(),
+            ]);
+        }
+
+        return $response->successful();
+    }
+
+    /**
+     * Resolve a sender's display name from their Page-Scoped ID.
+     * Webhook payloads don't include names, so we call the Graph API.
+     */
+    public function getSenderName(string $pageAccessToken, string $senderId): string
+    {
+        $response = Http::timeout(5)
+            ->connectTimeout(3)
+            ->get(self::GRAPH_URL."/{$senderId}", [
+                'fields' => 'name',
+                'access_token' => $pageAccessToken,
+            ]);
+
+        return $response->json('name', 'Facebook User');
     }
 
     /**

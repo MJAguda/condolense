@@ -21,8 +21,8 @@ class PullFacebookPosts extends Command
             return self::FAILURE;
         }
 
-        if (! config('services.facebook.app_id') || ! config('services.facebook.app_secret')) {
-            $this->warn('FACEBOOK_APP_ID or FACEBOOK_APP_SECRET not set in .env.');
+        if (! config('services.facebook.business_app_id') || ! config('services.facebook.business_app_secret')) {
+            $this->warn('FACEBOOK_APP_ID_BUSINESS or FACEBOOK_APP_SECRET_BUSINESS not set in .env.');
 
             return self::FAILURE;
         }

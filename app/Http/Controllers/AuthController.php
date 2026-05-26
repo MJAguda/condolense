@@ -62,7 +62,7 @@ class AuthController extends Controller
         $request->session()->put('facebook_login_state', $state);
 
         $url = 'https://www.facebook.com/v20.0/dialog/oauth?'.http_build_query([
-            'client_id' => config('services.facebook.app_id'),
+            'client_id' => config('services.facebook.consumer_app_id'),
             'redirect_uri' => route('auth.facebook.login.callback'),
             'scope' => 'email,public_profile',
             'state' => $state,
@@ -83,8 +83,8 @@ class AuthController extends Controller
         }
 
         $tokenResponse = Http::get('https://graph.facebook.com/v20.0/oauth/access_token', [
-            'client_id' => config('services.facebook.app_id'),
-            'client_secret' => config('services.facebook.app_secret'),
+            'client_id' => config('services.facebook.consumer_app_id'),
+            'client_secret' => config('services.facebook.consumer_app_secret'),
             'redirect_uri' => route('auth.facebook.login.callback'),
             'code' => $request->input('code'),
         ]);
