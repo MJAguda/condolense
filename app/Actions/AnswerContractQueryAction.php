@@ -32,7 +32,7 @@ class AnswerContractQueryAction
             return null;
         }
 
-        $path = Storage::path($unit->contract_pdf_path);
+        $path = Storage::disk('public')->path($unit->contract_pdf_path);
 
         if (! file_exists($path)) {
             return null;
