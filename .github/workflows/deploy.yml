@@ -6,7 +6,7 @@ on:
 
 jobs:
   deploy:
-    name: Deploy to Oracle Cloud
+    name: Deploy to AWS
     runs-on: ubuntu-latest
     needs: []
 
@@ -16,12 +16,12 @@ jobs:
       - name: Deploy via SSH
         uses: appleboy/ssh-action@v1.2.0
         with:
-          host: ${{ secrets.ORACLE_HOST }}
-          username: ${{ secrets.ORACLE_USER }}
-          key: ${{ secrets.ORACLE_SSH_KEY }}
+          host: ${{ secrets.AWS_HOST }}
+          username: ${{ secrets.AWS_USER }}
+          key: ${{ secrets.AWS_SSH_KEY }}
           script: |
             set -euo pipefail
-            cd ${{ secrets.ORACLE_DEPLOY_PATH }}
+            cd ${{ secrets.AWS_DEPLOY_PATH }}
 
             git pull origin main
 
@@ -37,7 +37,7 @@ jobs:
             php artisan view:cache
             php artisan event:cache
 
-            sudo systemctl reload php8.4-fpm
+            sudo systemctl reload php8.5-fpm
             sudo systemctl reload nginx
 
             echo "Deploy complete at $(date)"
