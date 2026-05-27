@@ -17,7 +17,7 @@ class MatchLeadToUnitsAction
     public function execute(Post $post, User $agent): Collection
     {
         if (! $post->isBuyerSignal()) {
-            return collect();
+            return Unit::newModelInstance()->newCollection();
         }
 
         return Unit::whereHas('project', fn ($q) => $q->where('user_id', $agent->id))
