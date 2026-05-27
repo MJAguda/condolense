@@ -1,0 +1,194 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Actions\ClassifyPostAction;
+use App\Actions\PullFacebookPostsAction;
+use App\Models\Post;
+use App\Models\User;
+use App\Services\FacebookService;
+use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
+use Illuminate\Support\Facades\Http;
+use Tests\TestCase;
+
+class PullFacebookPostsActionTest extends TestCase
+{
+    use LazilyRefreshDatabase;
+
+    private function pagePostsResponse(array $posts = []): array
+    {
+        return ['data' => $posts];
+    }
+
+    private function commentsResponse(array $comments = []): array
+    {
+        return ['data' => $comments];
+    }
+
+    private function pagePost(string $id = 'post_1'): array
+    {
+        return [
+            'id' => "123_{$id}",
+            'message' => 'New condo units available at BGC Tower.',
+            'created_time' => '2026-05-28T08:00:00+0000',
+            'permalink_url' => "https://www.facebook.com/permalink/{$id}",
+        ];
+    }
+
+    private function comment(string $id = 'comment_1', string $message = 'Hi, I am looking to buy a 1BR condo in BGC. Budget is around 6M PHP.'): array
+    {
+        return [
+            'id' => $id,
+            'message' => $message,
+            'from' => ['id' => 'user_99', 'name' => 'Juan dela Cruz'],
+            'created_time' => '2026-05-28T09:00:00+0000',
+        ];
+    }
+
+    private function agentWithPage(array $overrides = []): User
+    {
+        return User::factory()->create(array_merge([
+            'facebook_page_id' => 'page_123',
+            'facebook_page_access_token' => 'fake-page-token',
+        ], $overrides));
+    }
+
+    private function fakeGraphApi(array $posts = [], array $comments = []): void
+    {
+        Http::preventStrayRequests();
+        Http::fake([
+            'https://graph.facebook.com/v20.0/*/posts*' => Http::response($this->pagePostsResponse($posts), 200),
+            'https://graph.facebook.com/v20.0/*/comments*' => Http::response($this->commentsResponse($comments), 200),
+        ]);
+    }
+
+    private function action(): PullFacebookPostsAction
+    {
+        $classify = $this->createMock(ClassifyPostAction::class);
+        $classify->method('execute')->willReturnArgument(0);
+
+        return new PullFacebookPostsAction(app(FacebookService::class), $classify);
+    }
+
+    public function test_pulls_comments_and_creates_posts_with_agent_user_id(): void
+    {
+        $agent = $this->agentWithPage();
+
+        $this->fakeGraphApi(
+            posts: [$this->pagePost()],
+            comments: [$this->comment()],
+        );
+
+        $result = $this->action()->execute(classifyImmediately: false);
+
+        $this->assertSame(1, $result['pulled']);
+        $this->assertSame(0, $result['skipped']);
+
+        $post = Post::first();
+        $this->assertNotNull($post);
+        $this->assertSame($agent->id, $post->user_id);
+        $this->assertSame('facebook', $post->source);
+        $this->assertSame('facebook_comment_comment_1', $post->source_id);
+        $this->assertSame('Juan dela Cruz', $post->author_name);
+    }
+
+    public function test_skips_comments_under_30_characters(): void
+    {
+        $this->agentWithPage();
+
+        $this->fakeGraphApi(
+            posts: [$this->pagePost()],
+            comments: [$this->comment('c1', 'Too short.')],
+        );
+
+        $result = $this->action()->execute(classifyImmediately: false);
+
+        $this->assertSame(0, $result['pulled']);
+        $this->assertDatabaseCount('posts', 0);
+    }
+
+    public function test_skips_duplicate_comments_by_source_id(): void
+    {
+        $agent = $this->agentWithPage();
+
+        Post::factory()->create([
+            'user_id' => $agent->id,
+            'source_id' => 'facebook_comment_comment_1',
+        ]);
+
+        $this->fakeGraphApi(
+            posts: [$this->pagePost()],
+            comments: [$this->comment()],
+        );
+
+        $result = $this->action()->execute(classifyImmediately: false);
+
+        $this->assertSame(0, $result['pulled']);
+        $this->assertSame(1, $result['skipped']);
+        $this->assertDatabaseCount('posts', 1);
+    }
+
+    public function test_skips_agents_without_facebook_page_token(): void
+    {
+        User::factory()->create([
+            'facebook_page_id' => null,
+            'facebook_page_access_token' => null,
+        ]);
+
+        Http::preventStrayRequests();
+
+        $result = $this->action()->execute(classifyImmediately: false);
+
+        $this->assertSame(0, $result['pulled']);
+        $this->assertDatabaseCount('posts', 0);
+    }
+
+    public function test_skips_agents_with_page_id_but_no_token(): void
+    {
+        User::factory()->create([
+            'facebook_page_id' => 'page_123',
+            'facebook_page_access_token' => null,
+        ]);
+
+        Http::preventStrayRequests();
+
+        $result = $this->action()->execute(classifyImmediately: false);
+
+        $this->assertSame(0, $result['pulled']);
+    }
+
+    public function test_classifies_when_classify_immediately_is_true(): void
+    {
+        $this->agentWithPage();
+
+        $this->fakeGraphApi(
+            posts: [$this->pagePost()],
+            comments: [$this->comment()],
+        );
+
+        $classify = $this->createMock(ClassifyPostAction::class);
+        $classify->expects($this->once())->method('execute')->willReturnArgument(0);
+
+        $action = new PullFacebookPostsAction(app(FacebookService::class), $classify);
+        $action->execute(classifyImmediately: true);
+    }
+
+    public function test_counts_classification_failures(): void
+    {
+        $this->agentWithPage();
+
+        $this->fakeGraphApi(
+            posts: [$this->pagePost()],
+            comments: [$this->comment()],
+        );
+
+        $classify = $this->createMock(ClassifyPostAction::class);
+        $classify->method('execute')->willThrowException(new \RuntimeException('Groq down'));
+
+        $action = new PullFacebookPostsAction(app(FacebookService::class), $classify);
+        $result = $action->execute(classifyImmediately: true);
+
+        $this->assertSame(1, $result['pulled']);
+        $this->assertSame(1, $result['failed']);
+    }
+}

@@ -1,8 +1,11 @@
 <?php
 
 use App\Actions\DraftOutreachAction;
+use App\Actions\MatchLeadToUnitsAction;
 use App\Models\Lead;
 use App\Models\Post;
+use Illuminate\Database\Eloquent\Collection;
+use Livewire\Attributes\Computed;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
 
@@ -25,6 +28,26 @@ new class extends Component
             $this->draftedMessage = $post->lead->drafted_message;
             $this->showDraft = true;
         }
+    }
+
+    #[Computed]
+    public function matchedUnits(): Collection
+    {
+        return app(MatchLeadToUnitsAction::class)->execute($this->post, auth()->user());
+    }
+
+    public function appendUnitToDraft(int $unitId): void
+    {
+        $unit = $this->matchedUnits->firstWhere('id', $unitId);
+
+        if (! $unit) {
+            return;
+        }
+
+        $unitSummary = "\n\n---\nUnit suggestion: {$unit->unitTypeLabel()} at {$unit->project->name} ({$unit->project->location})\nTCP: ₱".number_format($unit->total_contract_price, 2).($unit->monthly_amortization ? ' | Monthly: ₱'.number_format($unit->monthly_amortization, 2) : '');
+
+        $this->draftedMessage .= $unitSummary;
+        $this->showDraft = true;
     }
 
     public function draft(DraftOutreachAction $action): void
@@ -213,6 +236,34 @@ new class extends Component
                         " class="text-xs text-indigo-600 hover:text-indigo-800">Copy</button>
                     </div>
                     <p class="text-sm text-gray-700 leading-relaxed whitespace-pre-wrap">{{ $draftedMessage }}</p>
+                </div>
+            @endif
+
+            @if($this->matchedUnits->isNotEmpty())
+                <div class="mt-3 border border-emerald-100 rounded-lg overflow-hidden">
+                    <div class="bg-emerald-50 px-3 py-2">
+                        <span class="text-xs font-semibold text-emerald-700 uppercase tracking-wide">Matching Units ({{ $this->matchedUnits->count() }})</span>
+                    </div>
+                    <div class="divide-y divide-gray-100">
+                        @foreach($this->matchedUnits as $unit)
+                            <div class="flex items-center justify-between gap-3 px-3 py-2 bg-white hover:bg-gray-50 transition">
+                                <div class="flex items-center gap-2 min-w-0">
+                                    <span class="inline-flex items-center bg-purple-50 text-purple-700 text-xs px-2 py-0.5 rounded-full font-medium flex-shrink-0">{{ $unit->unitTypeLabel() }}</span>
+                                    <div class="min-w-0">
+                                        <span class="text-sm font-medium text-gray-800 truncate block">{{ $unit->project->name }}</span>
+                                        <span class="text-xs text-gray-400 truncate block">{{ $unit->project->location }}</span>
+                                    </div>
+                                </div>
+                                <div class="flex items-center gap-2 flex-shrink-0">
+                                    <span class="text-sm font-semibold text-emerald-700">₱{{ number_format($unit->total_contract_price / 1_000_000, 1) }}M</span>
+                                    <button wire:click="appendUnitToDraft({{ $unit->id }})"
+                                            class="text-xs text-indigo-600 hover:text-indigo-800 border border-indigo-200 hover:border-indigo-400 px-2 py-0.5 rounded transition">
+                                        Use
+                                    </button>
+                                </div>
+                            </div>
+                        @endforeach
+                    </div>
                 </div>
             @endif
         </div>
