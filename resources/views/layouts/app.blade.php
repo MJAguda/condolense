@@ -16,6 +16,10 @@
                 </a>
                 <div class="flex items-center gap-4 text-sm">
                     @auth
+                    <a href="{{ route('dashboard') }}"
+                       class="hidden sm:inline text-gray-600 hover:text-indigo-600 font-medium {{ request()->routeIs('dashboard') ? 'text-indigo-600' : '' }}">
+                        Dashboard
+                    </a>
                     <a href="{{ route('projects') }}"
                        class="hidden sm:inline text-gray-600 hover:text-indigo-600 font-medium {{ request()->routeIs('projects*') ? 'text-indigo-600' : '' }}">
                         Projects

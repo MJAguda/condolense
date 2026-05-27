@@ -27,7 +27,7 @@ class AuthController extends Controller
         if (Auth::attempt($credentials, $request->boolean('remember'))) {
             $request->session()->regenerate();
 
-            return redirect()->intended(route('leads'));
+            return redirect()->intended(route('dashboard'));
         }
 
         return back()->withErrors(['email' => 'These credentials do not match our records.'])->onlyInput('email');
@@ -51,7 +51,7 @@ class AuthController extends Controller
         Auth::login($user);
         $request->session()->regenerate();
 
-        return redirect()->route('leads');
+        return redirect()->route('dashboard');
     }
 
     // ── Facebook Login ────────────────────────────────────────────────────────
@@ -132,7 +132,7 @@ class AuthController extends Controller
         Auth::login($user, remember: true);
         $request->session()->regenerate();
 
-        return redirect()->intended(route('leads'));
+        return redirect()->intended(route('dashboard'));
     }
 
     public function logout(Request $request): RedirectResponse
