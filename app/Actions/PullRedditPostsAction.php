@@ -46,8 +46,20 @@ class PullRedditPostsAction
             $content = trim($raw['title']."\n\n".$raw['selftext']);
             $sourceId = 'reddit_'.$raw['id'];
 
-            if (Post::where('source_id', $sourceId)->exists()) {
-                $skipped++;
+            $existingPost = Post::where('source_id', $sourceId)->first();
+
+            if ($existingPost) {
+                if ($classifyImmediately && $existingPost->ai_signal === 'unclassified') {
+                    try {
+                        $this->classify->execute($existingPost);
+                        $classified++;
+                        usleep(2_500_000);
+                    } catch (\Throwable) {
+                        $failed++;
+                    }
+                } else {
+                    $skipped++;
+                }
 
                 continue;
             }
