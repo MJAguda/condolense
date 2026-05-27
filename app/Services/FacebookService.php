@@ -129,6 +129,50 @@ class FacebookService
     }
 
     /**
+     * Fetch comments on a specific page post.
+     *
+     * @return array<int, array{id: string, author_name: string, content: string, posted_at: int}>
+     */
+    public function getPostComments(string $postId, string $pageAccessToken): array
+    {
+        $response = Http::timeout(15)
+            ->connectTimeout(5)
+            ->get(self::GRAPH_URL."/{$postId}/comments", [
+                'fields' => 'id,message,from,created_time',
+                'limit' => 50,
+                'access_token' => $pageAccessToken,
+            ]);
+
+        if (! $response->successful()) {
+            Log::warning("Facebook: failed to fetch comments for post {$postId}", [
+                'status' => $response->status(),
+                'body' => $response->body(),
+            ]);
+
+            return [];
+        }
+
+        $comments = [];
+
+        foreach ($response->json('data', []) as $item) {
+            $message = trim($item['message'] ?? '');
+
+            if (empty($message)) {
+                continue;
+            }
+
+            $comments[] = [
+                'id' => $item['id'],
+                'author_name' => $item['from']['name'] ?? 'Facebook User',
+                'content' => $message,
+                'posted_at' => strtotime($item['created_time'] ?? 'now'),
+            ];
+        }
+
+        return $comments;
+    }
+
+    /**
      * Fetch recent posts from a public Facebook page via the Graph API.
      *
      * @return array<int, array{id: string, page: string, content: string, posted_at: int, url: string}>
@@ -160,14 +204,16 @@ class FacebookService
             }
 
             // Graph API returns compound id: "{page_id}_{post_id}"
-            $postId = explode('_', $item['id'], 2)[1] ?? $item['id'];
+            // Keep the full compound ID for subsequent API calls (e.g. fetching comments).
+            $compoundId = $item['id'];
+            $barePostId = explode('_', $compoundId, 2)[1] ?? $compoundId;
 
             $posts[] = [
-                'id' => $postId,
+                'id' => $compoundId,
                 'page' => $page,
                 'content' => $message,
                 'posted_at' => strtotime($item['created_time'] ?? 'now'),
-                'url' => $item['permalink_url'] ?? "https://www.facebook.com/{$page}/posts/{$postId}",
+                'url' => $item['permalink_url'] ?? "https://www.facebook.com/{$page}/posts/{$barePostId}",
             ];
         }
 

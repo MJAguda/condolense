@@ -3,31 +3,28 @@
 namespace App\Console\Commands;
 
 use App\Actions\PullFacebookPostsAction;
+use App\Models\User;
 use Illuminate\Console\Command;
 
 class PullFacebookPosts extends Command
 {
     protected $signature = 'postdata:pull:facebook {--no-classify : Store posts without running AI classification}';
 
-    protected $description = 'Pull condo-related posts from public Facebook pages via the Graph API';
+    protected $description = 'Pull comments from agents\' connected Facebook Pages and classify as leads';
 
     public function handle(PullFacebookPostsAction $action): int
     {
-        $pages = config('postimporter.facebook.pages', []);
+        $agentCount = User::whereNotNull('facebook_page_id')
+            ->whereNotNull('facebook_page_access_token')
+            ->count();
 
-        if (empty($pages)) {
-            $this->warn('No Facebook pages configured in config/postimporter.php.');
-
-            return self::FAILURE;
-        }
-
-        if (! config('services.facebook.business_app_id') || ! config('services.facebook.business_app_secret')) {
-            $this->warn('FACEBOOK_APP_ID_BUSINESS or FACEBOOK_APP_SECRET_BUSINESS not set in .env.');
+        if ($agentCount === 0) {
+            $this->warn('No agents have a connected Facebook Page. Connect one at /profile.');
 
             return self::FAILURE;
         }
 
-        $this->info('Fetching posts from '.count($pages).' Facebook page(s)...');
+        $this->info("Fetching page comments for {$agentCount} connected agent(s)...");
 
         $classifyImmediately = ! $this->option('no-classify');
 
@@ -46,12 +43,6 @@ class PullFacebookPosts extends Command
             ['Pulled', 'Skipped (duplicates)', 'Classified', 'Classification failed'],
             [[$result['pulled'], $result['skipped'], $result['classified'], $result['failed']]]
         );
-
-        if ($result['pulled'] === 0 && $result['skipped'] === 0) {
-            $this->warn('No posts found. Verify page slugs in config/postimporter.php and that the app has access to those pages.');
-
-            return self::FAILURE;
-        }
 
         if ($result['failed'] > 0) {
             $this->warn($result['failed'].' post(s) could not be classified. Run again later to retry.');

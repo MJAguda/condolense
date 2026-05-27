@@ -3,6 +3,7 @@
 namespace App\Actions;
 
 use App\Models\Post;
+use App\Models\User;
 use App\Services\FacebookService;
 use Carbon\Carbon;
 
@@ -18,73 +19,65 @@ class PullFacebookPostsAction
      */
     public function execute(bool $classifyImmediately = true): array
     {
-        $pages = config('postimporter.facebook.pages', []);
-
-        $appToken = $this->facebook->getAppAccessToken(
-            config('services.facebook.business_app_id', ''),
-            config('services.facebook.business_app_secret', ''),
-        );
-
         $pulled = 0;
         $skipped = 0;
         $classified = 0;
         $failed = 0;
 
-        foreach ($pages as $page => $pageConfig) {
-            $accessToken = $pageConfig['access_token'] ?? $appToken;
+        User::whereNotNull('facebook_page_id')
+            ->whereNotNull('facebook_page_access_token')
+            ->chunkById(50, function ($agents) use (&$pulled, &$skipped, &$classified, &$failed, $classifyImmediately): void {
+                foreach ($agents as $agent) {
+                    $pagePosts = $this->facebook->getPagePosts(
+                        $agent->facebook_page_id,
+                        $agent->facebook_page_access_token,
+                    );
 
-            if (empty($accessToken)) {
-                continue;
-            }
+                    foreach ($pagePosts as $pagePost) {
+                        $comments = $this->facebook->getPostComments(
+                            $pagePost['id'],
+                            $agent->facebook_page_access_token,
+                        );
 
-            $rawPosts = $this->facebook->getPagePosts($page, $accessToken);
+                        foreach ($comments as $comment) {
+                            if (strlen(trim($comment['content'])) < 30) {
+                                continue;
+                            }
 
-            foreach ($rawPosts as $raw) {
-                $sourceId = "facebook_{$raw['page']}_{$raw['id']}";
+                            $sourceId = "facebook_comment_{$comment['id']}";
 
-                if (Post::where('source_id', $sourceId)->exists()) {
-                    $skipped++;
+                            if (Post::where('source_id', $sourceId)->exists()) {
+                                $skipped++;
 
-                    continue;
-                }
+                                continue;
+                            }
 
-                if (! $this->isRelevant($raw['content'])) {
-                    continue;
-                }
+                            $post = Post::create([
+                                'user_id' => $agent->id,
+                                'source' => 'facebook',
+                                'source_id' => $sourceId,
+                                'author_name' => $comment['author_name'],
+                                'content' => $comment['content'],
+                                'posted_at' => Carbon::createFromTimestamp($comment['posted_at']),
+                            ]);
 
-                $post = Post::create([
-                    'source' => 'facebook',
-                    'source_id' => $sourceId,
-                    'source_url' => $raw['url'],
-                    'author_name' => "@{$raw['page']}",
-                    'content' => $raw['content'],
-                    'posted_at' => Carbon::createFromTimestamp($raw['posted_at']),
-                ]);
+                            $pulled++;
 
-                $pulled++;
-
-                if ($classifyImmediately) {
-                    try {
-                        $this->classify->execute($post);
-                        $classified++;
-                        // Stay under Groq free tier: 30 RPM → 1 req per 2.5s
-                        usleep(2_500_000);
-                    } catch (\Throwable) {
-                        $failed++;
+                            if ($classifyImmediately) {
+                                try {
+                                    $this->classify->execute($post);
+                                    $classified++;
+                                    // Stay under Groq free tier: 30 RPM → 1 req per 2.5s
+                                    usleep(2_500_000);
+                                } catch (\Throwable) {
+                                    $failed++;
+                                }
+                            }
+                        }
                     }
                 }
-            }
-        }
+            });
 
         return compact('pulled', 'skipped', 'classified', 'failed');
-    }
-
-    private function isRelevant(string $content): bool
-    {
-        $text = strtolower($content);
-        $condoTerms = ['condo', 'condominium', '1br', '2br', '3br', 'studio unit', 'bgc', 'makati', 'ortigas', 'taguig', 'pasig'];
-
-        return collect($condoTerms)->contains(fn ($t) => str_contains($text, $t))
-            && strlen(trim($content)) >= 30;
     }
 }
