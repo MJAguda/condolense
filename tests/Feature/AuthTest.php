@@ -24,7 +24,7 @@ class AuthTest extends TestCase
             'email' => 'mark@example.com',
             'password' => 'password123',
             'password_confirmation' => 'password123',
-        ])->assertRedirect(route('leads'));
+        ])->assertRedirect(route('dashboard'));
 
         $this->assertModelExists(User::where('email', 'mark@example.com')->first());
         $this->assertAuthenticated();
@@ -66,7 +66,7 @@ class AuthTest extends TestCase
         $this->post(route('login.store'), [
             'email' => $user->email,
             'password' => 'password',
-        ])->assertRedirect(route('leads'));
+        ])->assertRedirect(route('dashboard'));
 
         $this->assertAuthenticatedAs($user);
     }
