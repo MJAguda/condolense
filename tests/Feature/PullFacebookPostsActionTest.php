@@ -191,4 +191,56 @@ class PullFacebookPostsActionTest extends TestCase
         $this->assertSame(1, $result['pulled']);
         $this->assertSame(1, $result['failed']);
     }
+
+    public function test_reclassifies_existing_unclassified_post_when_classify_immediately_is_true(): void
+    {
+        $agent = $this->agentWithPage();
+
+        Post::factory()->create([
+            'user_id' => $agent->id,
+            'source_id' => 'facebook_comment_comment_1',
+            'ai_signal' => 'unclassified',
+        ]);
+
+        $this->fakeGraphApi(
+            posts: [$this->pagePost()],
+            comments: [$this->comment()],
+        );
+
+        $classify = $this->createMock(ClassifyPostAction::class);
+        $classify->expects($this->once())->method('execute')->willReturnArgument(0);
+
+        $action = new PullFacebookPostsAction(app(FacebookService::class), $classify);
+        $result = $action->execute(classifyImmediately: true);
+
+        $this->assertSame(0, $result['pulled']);
+        $this->assertSame(0, $result['skipped']);
+        $this->assertSame(1, $result['classified']);
+    }
+
+    public function test_skips_existing_already_classified_post_even_when_classify_immediately_is_true(): void
+    {
+        $agent = $this->agentWithPage();
+
+        Post::factory()->create([
+            'user_id' => $agent->id,
+            'source_id' => 'facebook_comment_comment_1',
+            'ai_signal' => 'buyer',
+        ]);
+
+        $this->fakeGraphApi(
+            posts: [$this->pagePost()],
+            comments: [$this->comment()],
+        );
+
+        $classify = $this->createMock(ClassifyPostAction::class);
+        $classify->expects($this->never())->method('execute');
+
+        $action = new PullFacebookPostsAction(app(FacebookService::class), $classify);
+        $result = $action->execute(classifyImmediately: true);
+
+        $this->assertSame(0, $result['pulled']);
+        $this->assertSame(1, $result['skipped']);
+        $this->assertSame(0, $result['classified']);
+    }
 }
