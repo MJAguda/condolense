@@ -75,7 +75,7 @@ class WebhookTest extends TestCase
 
         $thread = MessengerThread::where('facebook_message_id', 'mid_001')->first();
         $this->assertNotNull($thread);
-        $this->assertStringContainsString('reservation number', $thread->ai_reply);
+        $this->assertStringContainsString('unit number', $thread->ai_reply);
 
         Http::assertSent(fn ($req) => str_contains($req->url(), '/me/messages'));
     }
