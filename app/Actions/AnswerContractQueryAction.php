@@ -5,6 +5,8 @@ namespace App\Actions;
 use App\Models\MessengerThread;
 use App\Models\Unit;
 use App\Services\GroqService;
+use Illuminate\Support\Facades\Storage;
+use Smalot\PdfParser\Parser;
 
 class AnswerContractQueryAction
 {
@@ -22,6 +24,27 @@ class AnswerContractQueryAction
         $thread->update(['ai_reply' => $reply]);
 
         return $reply;
+    }
+
+    private function extractPdfText(Unit $unit): ?string
+    {
+        if (! $unit->contract_pdf_path) {
+            return null;
+        }
+
+        $path = Storage::path($unit->contract_pdf_path);
+
+        if (! file_exists($path)) {
+            return null;
+        }
+
+        try {
+            $text = (new Parser)->parseFile($path)->getText();
+
+            return $text ?: null;
+        } catch (\Throwable) {
+            return null;
+        }
     }
 
     private function buildContractContext(Unit $unit): string
@@ -117,6 +140,13 @@ class AnswerContractQueryAction
             $lines[] = '';
             $lines[] = 'STANDARD CONTRACT TEMPLATE:';
             $lines[] = $project->contract_template;
+        }
+
+        $pdfText = $this->extractPdfText($unit);
+        if ($pdfText) {
+            $lines[] = '';
+            $lines[] = 'UPLOADED CONTRACT PDF (full text):';
+            $lines[] = $pdfText;
         }
 
         return implode("\n", $lines);
