@@ -135,8 +135,7 @@ class FacebookService
      */
     public function getPostComments(string $postId, string $pageAccessToken): array
     {
-        $response = Http::retry([100, 500], fn (\Throwable $e) => $e instanceof ConnectionException)
-            ->timeout(15)
+        $response = Http::timeout(15)
             ->connectTimeout(5)
             ->get(self::GRAPH_URL."/{$postId}/comments", [
                 'fields' => 'id,message,from,created_time',
@@ -205,14 +204,16 @@ class FacebookService
             }
 
             // Graph API returns compound id: "{page_id}_{post_id}"
-            $postId = explode('_', $item['id'], 2)[1] ?? $item['id'];
+            // Keep the full compound ID for subsequent API calls (e.g. fetching comments).
+            $compoundId = $item['id'];
+            $barePostId = explode('_', $compoundId, 2)[1] ?? $compoundId;
 
             $posts[] = [
-                'id' => $postId,
+                'id' => $compoundId,
                 'page' => $page,
                 'content' => $message,
                 'posted_at' => strtotime($item['created_time'] ?? 'now'),
-                'url' => $item['permalink_url'] ?? "https://www.facebook.com/{$page}/posts/{$postId}",
+                'url' => $item['permalink_url'] ?? "https://www.facebook.com/{$page}/posts/{$barePostId}",
             ];
         }
 
