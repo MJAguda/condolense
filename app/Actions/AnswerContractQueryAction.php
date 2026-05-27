@@ -52,6 +52,15 @@ class AnswerContractQueryAction
         $project = $unit->project;
         $lines = [];
 
+        $pdfText = $this->extractPdfText($unit);
+        if ($pdfText) {
+            $lines[] = 'UPLOADED CONTRACT PDF (authoritative source — use this over structured data below):';
+            $lines[] = $pdfText;
+            $lines[] = '';
+            $lines[] = '--- STRUCTURED DATA (use only if PDF does not cover the question) ---';
+            $lines[] = '';
+        }
+
         $lines[] = "PROJECT: {$project->name}";
         $lines[] = "Developer: {$project->developer}";
         $lines[] = "Location: {$project->location}";
@@ -140,13 +149,6 @@ class AnswerContractQueryAction
             $lines[] = '';
             $lines[] = 'STANDARD CONTRACT TEMPLATE:';
             $lines[] = $project->contract_template;
-        }
-
-        $pdfText = $this->extractPdfText($unit);
-        if ($pdfText) {
-            $lines[] = '';
-            $lines[] = 'UPLOADED CONTRACT PDF (full text):';
-            $lines[] = $pdfText;
         }
 
         return implode("\n", $lines);

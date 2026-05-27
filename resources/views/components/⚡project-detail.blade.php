@@ -9,6 +9,7 @@ use Livewire\Attributes\Computed;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
 use Livewire\WithFileUploads;
+use Smalot\PdfParser\Parser;
 
 new class extends Component
 {
@@ -25,6 +26,8 @@ new class extends Component
     public bool $aiExtracted = false;  // current form was filled by AI
 
     public bool $extracting = false;
+
+    public bool $extractingFromPdf = false;
 
     // Paste-and-extract
     public string $rawText = '';
@@ -147,6 +150,66 @@ new class extends Component
             $this->aiExtracted = true;
         } finally {
             $this->extracting = false;
+        }
+    }
+
+    public function updatedContractPdf(ExtractUnitDetailsAction $action): void
+    {
+        if (! $this->contractPdf) {
+            return;
+        }
+
+        $path = $this->contractPdf->getRealPath();
+
+        try {
+            $text = (new Parser)->parseFile($path)->getText();
+        } catch (Throwable) {
+            return;
+        }
+
+        if (strlen(trim($text)) < 50) {
+            return;
+        }
+
+        $this->extractingFromPdf = true;
+
+        try {
+            $data = $action->execute($text);
+
+            if (! empty($data['unit_type'])) {
+                $this->unitType = $data['unit_type'];
+            }
+            if (isset($data['floor_area'])) {
+                $this->floorArea = (string) $data['floor_area'];
+            }
+            if (isset($data['floor_number'])) {
+                $this->floorNumber = (string) $data['floor_number'];
+            }
+            if (! empty($data['building'])) {
+                $this->building = $data['building'];
+            }
+            if (! empty($data['unit_number'])) {
+                $this->unitNumber = $data['unit_number'];
+            }
+            if (isset($data['total_contract_price'])) {
+                $this->totalContractPrice = (string) $data['total_contract_price'];
+            }
+            if (! empty($data['payment_scheme'])) {
+                $this->paymentScheme = $data['payment_scheme'];
+            }
+            if (isset($data['monthly_amortization'])) {
+                $this->monthlyAmortization = (string) $data['monthly_amortization'];
+            }
+            if (isset($data['downpayment'])) {
+                $this->downpayment = (string) $data['downpayment'];
+            }
+            if (! empty($data['downpayment_terms'])) {
+                $this->downpaymentTerms = $data['downpayment_terms'];
+            }
+
+            $this->aiExtracted = true;
+        } finally {
+            $this->extractingFromPdf = false;
         }
     }
 
@@ -453,7 +516,9 @@ new class extends Component
                     <input type="file" wire:model="contractPdf" accept=".pdf"
                            class="w-full text-sm text-gray-600 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-sm file:font-semibold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100">
                     @error('contractPdf') <p class="text-red-500 text-xs mt-1">{{ $message }}</p> @enderror
-                    @if($contractPdf)
+                    @if($extractingFromPdf)
+                        <p class="text-xs text-indigo-600 mt-1">Extracting details from PDF...</p>
+                    @elseif($contractPdf)
                         <p class="text-xs text-green-600 mt-1">Ready to upload: {{ $contractPdf->getClientOriginalName() }}</p>
                     @endif
                 </div>
