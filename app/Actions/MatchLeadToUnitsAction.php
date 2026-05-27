@@ -28,7 +28,10 @@ class MatchLeadToUnitsAction
                 $q->whereHas('project', function ($q2) use ($post) {
                     $q2->where(function ($inner) use ($post) {
                         foreach ($post->ai_locations as $loc) {
-                            $inner->orWhereRaw('LOWER(location) LIKE ?', ['%'.strtolower($loc).'%']);
+                            $inner->orWhereRaw(
+                                'INSTR(LOWER(location), LOWER(?)) > 0 OR INSTR(LOWER(?), LOWER(location)) > 0',
+                                [strtolower($loc), strtolower($loc)],
+                            );
                         }
                     });
                 });
