@@ -44,7 +44,19 @@ new class extends Component
             return;
         }
 
-        $unitSummary = "\n\n---\nUnit suggestion: {$unit->unitTypeLabel()} at {$unit->project->name} ({$unit->project->location})\nTCP: ₱".number_format($unit->total_contract_price, 2).($unit->monthly_amortization ? ' | Monthly: ₱'.number_format($unit->monthly_amortization, 2) : '');
+        $identifier = collect([
+            $unit->building,
+            $unit->floor_number ? "Floor {$unit->floor_number}" : null,
+            $unit->unit_number ? "Unit {$unit->unit_number}" : null,
+        ])->filter()->implode(', ');
+
+        $unitSummary = "\n\n---\nUnit suggestion: {$unit->unitTypeLabel()} at {$unit->project->name} ({$unit->project->location})"
+            .($identifier ? "\n{$identifier}" : '')
+            .($unit->floor_area ? " · {$unit->floor_area} sqm" : '')
+            ."\nTCP: ₱".number_format($unit->total_contract_price, 2)
+            .($unit->monthly_amortization ? ' | Monthly: ₱'.number_format($unit->monthly_amortization, 2) : '')
+            .($unit->downpayment ? ' | DP: ₱'.number_format($unit->downpayment, 2) : '')
+            .($unit->payment_scheme ? "\n{$unit->payment_scheme}" : '');
 
         $this->draftedMessage .= $unitSummary;
         $this->showDraft = true;

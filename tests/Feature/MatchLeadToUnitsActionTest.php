@@ -94,6 +94,26 @@ class MatchLeadToUnitsActionTest extends TestCase
         $this->assertSame($bgcProject->id, $results->first()->project->id);
     }
 
+    public function test_matches_location_when_ai_term_is_more_specific_than_stored_location(): void
+    {
+        [$agent, $project] = $this->agentWithProject('Mandaluyong');
+
+        Unit::factory()->available()->create(['project_id' => $project->id, 'unit_type' => '1br', 'total_contract_price' => 5_000_000]);
+
+        $post = Post::factory()->create([
+            'user_id' => $agent->id,
+            'ai_signal' => 'buyer',
+            'ai_locations' => ['Mandaluyong City'],
+            'ai_unit_type' => null,
+            'ai_budget_max' => null,
+        ]);
+
+        $results = $this->action->execute($post, $agent);
+
+        $this->assertCount(1, $results);
+        $this->assertSame($project->id, $results->first()->project->id);
+    }
+
     public function test_excludes_reserved_and_sold_units(): void
     {
         [$agent, $project] = $this->agentWithProject();
