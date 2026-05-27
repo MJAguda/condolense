@@ -23,7 +23,8 @@ jobs:
             set -euo pipefail
             cd ${{ secrets.AWS_DEPLOY_PATH }}
 
-            git pull origin main
+            git fetch origin
+            git reset --hard origin/main
 
             composer install --no-interaction --prefer-dist --optimize-autoloader --no-dev
 
