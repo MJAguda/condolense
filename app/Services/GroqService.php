@@ -175,7 +175,10 @@ You are a professional real estate agent in Metro Manila, Philippines.
 Draft a personalized outreach message to a potential condo buyer based on their social media post and buyer profile.
 
 Guidelines:
-- Write in a natural mix of Filipino/Taglish and English (as Metro Manila agents speak)
+- Language: detect the language of the buyer's post and respond in that same language
+  - English post → write your outreach in English
+  - Filipino / Tagalog / Taglish post → write your outreach in Filipino/Taglish
+  - Never switch to a different language from the buyer's original post
 - Be warm, helpful, and not pushy
 - Reference specific details from their post (location preference, budget, unit type)
 - Keep it under 150 words
