@@ -126,7 +126,7 @@ Analyze the given social media post and return ONLY valid JSON with these fields
 - signal: "buyer" | "seller" | "noise" | "unclassified"
 - budget_min: integer in PHP pesos or null
 - budget_max: integer in PHP pesos or null
-- locations: array of strings (Metro Manila areas mentioned)
+- locations: array of strings — use ONLY the canonical names listed below; map all aliases before returning
 - unit_type: "studio" | "1br" | "2br" | "3br" | "other" | null
 - urgency: "high" | "medium" | "low" | null
 - score: integer 0-100 (buyer lead quality score)
@@ -137,6 +137,32 @@ Score 80-100: clear intent + budget + location + urgency
 Score 60-79: clear intent + some details
 Score 40-59: possible buyer but vague
 Score 0-39: noise, sellers, renters
+
+CANONICAL LOCATION NAMES — use these exact strings only:
+
+Metro Manila cities:
+Caloocan, Las Piñas, Makati, Malabon, Mandaluyong, Manila, Marikina,
+Muntinlupa, Navotas, Parañaque, Pasay, Pasig, Quezon City, San Juan,
+Taguig, Valenzuela
+
+Common zones (use these exact strings):
+BGC, Ortigas, Eastwood, Alabang, Novaliches
+
+Cebu:
+Cebu City, Lapu-Lapu City, Mandaue City, Talisay City
+
+Alias mapping — always convert before returning:
+- "Mandaluyong City" → "Mandaluyong"
+- "QC", "Quezon" → "Quezon City"
+- "BGC", "Fort Bonifacio", "Bonifacio Global City" → "BGC"
+- "Makati CBD", "Ayala", "Ayala Avenue" → "Makati"
+- "Paranaque", "Parañaque City" → "Parañaque"
+- "Taguig City", "Fort Taguig" → "Taguig"
+- "Pasig City" → "Pasig"
+- "Ortigas Center", "Ortigas Ave" → "Ortigas"
+- "Cebu", "Cebu Province" → "Cebu City"
+
+If an area cannot be mapped to a canonical name, omit it from the array.
 
 Return ONLY the JSON object, no markdown, no explanation.
 PROMPT;
