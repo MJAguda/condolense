@@ -1,6 +1,7 @@
 <?php
 
 use App\Actions\ExtractUnitDetailsAction;
+use App\Exceptions\GroqRateLimitException;
 use App\Models\Project;
 use App\Models\Unit;
 use Illuminate\Database\Eloquent\Collection;
@@ -28,6 +29,8 @@ new class extends Component
     public bool $extracting = false;
 
     public bool $extractingFromPdf = false;
+
+    public string $extractError = '';
 
     // Paste-and-extract
     public string $rawText = '';
@@ -132,6 +135,7 @@ new class extends Component
     {
         $this->validate(['rawText' => ['required', 'string', 'max:5000']]);
 
+        $this->extractError = '';
         $this->extracting = true;
 
         try {
@@ -148,6 +152,8 @@ new class extends Component
             $this->downpayment = isset($data['downpayment']) ? (string) $data['downpayment'] : '';
             $this->downpaymentTerms = $data['downpayment_terms'] ?? '';
             $this->aiExtracted = true;
+        } catch (GroqRateLimitException $e) {
+            $this->extractError = $e->getMessage();
         } finally {
             $this->extracting = false;
         }
@@ -171,6 +177,7 @@ new class extends Component
             return;
         }
 
+        $this->extractError = '';
         $this->extractingFromPdf = true;
 
         try {
@@ -208,6 +215,8 @@ new class extends Component
             }
 
             $this->aiExtracted = true;
+        } catch (GroqRateLimitException $e) {
+            $this->extractError = $e->getMessage();
         } finally {
             $this->extractingFromPdf = false;
         }
@@ -385,6 +394,9 @@ new class extends Component
                         </button>
                         <span class="text-xs text-gray-400">AI will populate the fields below — review before saving.</span>
                     </div>
+                    @if($extractError)
+                        <p class="mt-2 text-sm text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">{{ $extractError }}</p>
+                    @endif
                 </div>
             @endif
 

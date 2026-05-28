@@ -44,6 +44,12 @@ class PullFacebookPosts extends Command
             [[$result['pulled'], $result['skipped'], $result['classified'], $result['failed']]]
         );
 
+        if ($result['quota_exceeded']) {
+            $this->error('Groq daily token quota reached. Posts were stored but not classified. Run again tomorrow or upgrade your Groq plan.');
+
+            return self::FAILURE;
+        }
+
         if ($result['failed'] > 0) {
             $this->warn($result['failed'].' post(s) could not be classified. Run again later to retry.');
         }

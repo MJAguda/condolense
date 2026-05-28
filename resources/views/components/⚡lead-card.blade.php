@@ -2,6 +2,7 @@
 
 use App\Actions\DraftOutreachAction;
 use App\Actions\MatchLeadToUnitsAction;
+use App\Exceptions\GroqRateLimitException;
 use App\Models\Lead;
 use App\Models\Post;
 use Illuminate\Database\Eloquent\Collection;
@@ -19,6 +20,8 @@ new class extends Component
     public bool $showDraft = false;
 
     public string $draftedMessage = '';
+
+    public string $aiError = '';
 
     public function mount(Post $post): void
     {
@@ -64,6 +67,7 @@ new class extends Component
 
     public function draft(DraftOutreachAction $action): void
     {
+        $this->aiError = '';
         $this->drafting = true;
 
         try {
@@ -71,9 +75,10 @@ new class extends Component
             $this->draftedMessage = $lead->drafted_message ?? '';
             $this->showDraft = true;
             $this->post->refresh();
+        } catch (GroqRateLimitException $e) {
+            $this->aiError = $e->getMessage();
         } catch (Throwable $e) {
-            $this->draftedMessage = 'Error: '.$e->getMessage();
-            $this->showDraft = true;
+            $this->aiError = 'Error drafting message: '.$e->getMessage();
         } finally {
             $this->drafting = false;
         }
@@ -190,6 +195,10 @@ new class extends Component
     {{-- Actions (buyers only) --}}
     @if($post->isBuyerSignal())
         <div class="mt-4 pt-4 border-t border-gray-100">
+            @if($aiError)
+                <p class="mt-2 text-sm text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">{{ $aiError }}</p>
+            @endif
+
             <div class="flex flex-wrap items-center gap-3">
                 <button wire:click="draft"
                         wire:loading.attr="disabled"

@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Exceptions\GroqRateLimitException;
 use Illuminate\Support\Facades\Http;
 
 class GroqService
@@ -76,6 +77,14 @@ class GroqService
             ]);
 
         if (! $response->successful()) {
+            $isRateLimit = $response->status() === 429
+                || $response->json('error.code') === 'rate_limit_exceeded'
+                || str_contains($response->body(), 'rate_limit_exceeded');
+
+            if ($isRateLimit) {
+                throw new GroqRateLimitException('AI quota reached for today. Please try again later or upgrade your Groq plan.');
+            }
+
             throw new \RuntimeException('Groq API error: '.$response->body());
         }
 
