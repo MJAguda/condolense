@@ -49,8 +49,15 @@ class RefreshPostData extends Command
 
         $totalPulled = $redditResult['pulled'] + $telegramResult['pulled'] + $facebookResult['pulled'];
         $totalFailed = $redditResult['failed'] + $telegramResult['failed'] + $facebookResult['failed'];
+        $anyQuotaExceeded = $redditResult['quota_exceeded'] || $telegramResult['quota_exceeded'] || $facebookResult['quota_exceeded'];
 
         $this->info("Done. {$totalPulled} new post(s) pulled across all platforms. Visit /leads to see the new leads.");
+
+        if ($anyQuotaExceeded) {
+            $this->error('Groq daily token quota reached. Posts were stored but not classified. Run again tomorrow or upgrade your Groq plan.');
+
+            return self::FAILURE;
+        }
 
         if ($totalFailed > 0) {
             $this->warn("{$totalFailed} post(s) could not be classified. Run again later to retry.");

@@ -2,6 +2,7 @@
 
 use App\Actions\AnswerContractQueryAction;
 use App\Actions\PullMessengerAction;
+use App\Exceptions\GroqRateLimitException;
 use App\Models\MessengerThread;
 use App\Models\Project;
 use App\Models\Unit;
@@ -110,6 +111,8 @@ new class extends Component
 
         try {
             $action->execute($thread, $thread->unit);
+        } catch (GroqRateLimitException $e) {
+            session()->flash('reply_error_'.$threadId, $e->getMessage());
         } catch (Throwable $e) {
             session()->flash('reply_error_'.$threadId, 'Error: '.$e->getMessage());
         } finally {
