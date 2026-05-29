@@ -51,30 +51,33 @@ new class extends Component
         return app(MatchLeadToUnitsAction::class)->execute($this->post, auth()->user());
     }
 
-    public function appendUnitToDraft(int $unitId): void
+    public function redraftWithUnit(int $unitId, DraftOutreachAction $action): void
     {
+        if (! $this->post) {
+            return;
+        }
+
         $unit = $this->matchedUnits->firstWhere('id', $unitId);
 
         if (! $unit) {
             return;
         }
 
-        $identifier = collect([
-            $unit->building,
-            $unit->floor_number ? "Floor {$unit->floor_number}" : null,
-            $unit->unit_number ? "Unit {$unit->unit_number}" : null,
-        ])->filter()->implode(', ');
+        $this->aiError = '';
+        $this->drafting = true;
 
-        $unitSummary = "\n\n---\nUnit suggestion: {$unit->unitTypeLabel()} at {$unit->project->name} ({$unit->project->location})"
-            .($identifier ? "\n{$identifier}" : '')
-            .($unit->floor_area ? " · {$unit->floor_area} sqm" : '')
-            ."\nTCP: ₱".number_format($unit->total_contract_price, 2)
-            .($unit->monthly_amortization ? ' | Monthly: ₱'.number_format($unit->monthly_amortization, 2) : '')
-            .($unit->downpayment ? ' | DP: ₱'.number_format($unit->downpayment, 2) : '')
-            .($unit->payment_scheme ? "\n{$unit->payment_scheme}" : '');
-
-        $this->draftedMessage .= $unitSummary;
-        $this->showDraft = true;
+        try {
+            $lead = $action->execute($this->post, auth()->user(), $unit);
+            $this->lead = $lead;
+            $this->draftedMessage = $lead->drafted_message ?? '';
+            $this->showDraft = true;
+        } catch (GroqRateLimitException $e) {
+            $this->aiError = $e->getMessage();
+        } catch (Throwable $e) {
+            $this->aiError = 'Error drafting message: '.$e->getMessage();
+        } finally {
+            $this->drafting = false;
+        }
     }
 
     public function draft(DraftOutreachAction $action): void
@@ -352,9 +355,12 @@ new class extends Component
                             </div>
                             <div class="flex items-center gap-2 flex-shrink-0">
                                 <span class="text-sm font-semibold text-emerald-700">₱{{ number_format($unit->total_contract_price / 1_000_000, 1) }}M</span>
-                                <button wire:click="appendUnitToDraft({{ $unit->id }})"
-                                        class="text-xs text-indigo-600 hover:text-indigo-800 border border-indigo-200 hover:border-indigo-400 px-2 py-0.5 rounded transition">
-                                    Use
+                                <button wire:click="redraftWithUnit({{ $unit->id }})"
+                                        wire:loading.attr="disabled"
+                                        wire:target="redraftWithUnit({{ $unit->id }})"
+                                        class="text-xs text-indigo-600 hover:text-indigo-800 border border-indigo-200 hover:border-indigo-400 px-2 py-0.5 rounded transition disabled:opacity-50">
+                                    <span wire:loading.remove wire:target="redraftWithUnit({{ $unit->id }})">Offer this unit</span>
+                                    <span wire:loading wire:target="redraftWithUnit({{ $unit->id }})">Drafting...</span>
                                 </button>
                             </div>
                         </div>
