@@ -107,6 +107,7 @@ docker compose exec laravel.test php artisan migrate:fresh --seed
 
 ```bash
 ssh -i ~/.ssh/condolense.pem ubuntu@18.138.255.182
+/var/www/condolense
 ```
 
 > Key must have restricted permissions: `chmod 400 ~/.ssh/condolense.pem`
