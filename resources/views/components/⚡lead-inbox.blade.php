@@ -10,6 +10,8 @@ new class extends Component
 {
     use WithPagination;
 
+    public string $signal = 'buyer';
+
     public string $filter = 'all';
 
     public string $minScore = '0';
@@ -21,6 +23,11 @@ new class extends Component
     public string $unitType = '';
 
     public string $urgency = '';
+
+    public function updatedSignal(): void
+    {
+        $this->resetPage();
+    }
 
     public function updatedFilter(): void
     {
@@ -66,7 +73,7 @@ new class extends Component
         $query = Lead::where('user_id', auth()->id())
             ->with(['latestPost'])
             ->whereHas('posts', function ($q) {
-                $q->where('ai_signal', 'buyer')
+                $q->when($this->signal !== 'all', fn ($q2) => $q2->where('ai_signal', $this->signal))
                     ->where('ai_score', '>=', (int) $this->minScore)
                     ->when($this->location, fn ($q2) => $q2->whereJsonContains('ai_locations', $this->location))
                     ->when($this->unitType, fn ($q2) => $q2->where('ai_unit_type', $this->unitType))
@@ -88,6 +95,17 @@ new class extends Component
 
 <div>
     {{-- Filters --}}
+    <div class="flex flex-wrap gap-3 mb-4 items-center">
+        <div class="flex rounded-lg border border-gray-200 overflow-hidden text-sm">
+            @foreach(['buyer' => 'Buyers', 'seller' => 'Sellers', 'noise' => 'Noise', 'all' => 'All'] as $value => $label)
+                <button wire:click="$set('signal', '{{ $value }}')"
+                        class="px-4 py-2 transition {{ $signal === $value ? 'bg-indigo-600 text-white' : 'bg-white text-gray-600 hover:bg-gray-50' }}">
+                    {{ $label }}
+                </button>
+            @endforeach
+        </div>
+    </div>
+
     <div class="flex flex-wrap gap-3 mb-6 items-center">
         <div class="flex rounded-lg border border-gray-200 overflow-hidden text-sm">
             @foreach(['all' => 'All', 'new' => 'New', 'contacted' => 'Contacted', 'replied' => 'Replied', 'qualified' => 'Qualified', 'converted' => 'Converted', 'dismissed' => 'Dismissed'] as $value => $label)

@@ -2,6 +2,7 @@
 
 namespace App\Actions;
 
+use App\Models\Lead;
 use App\Models\Post;
 use App\Services\GroqService;
 
@@ -55,6 +56,19 @@ class ClassifyPostAction
             'ai_profile' => $result['profile'] ?? null,
             'ai_classified_at' => now(),
         ]);
+
+        $post->refresh();
+
+        if ($post->ai_signal === 'buyer' && $post->user_id) {
+            $lead = Lead::firstOrCreate(
+                ['user_id' => $post->user_id, 'contact_key' => Lead::contactKeyFor($post)],
+                ['source' => $post->source, 'author_name' => $post->author_name, 'status' => 'new'],
+            );
+
+            if ($post->lead_id !== $lead->id) {
+                $post->update(['lead_id' => $lead->id]);
+            }
+        }
 
         return $post->fresh();
     }
