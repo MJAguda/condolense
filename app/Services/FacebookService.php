@@ -163,6 +163,7 @@ class FacebookService
 
             $comments[] = [
                 'id' => $item['id'],
+                'author_id' => $item['from']['id'] ?? null,
                 'author_name' => $item['from']['name'] ?? 'Facebook User',
                 'content' => $message,
                 'posted_at' => strtotime($item['created_time'] ?? 'now'),
@@ -176,10 +177,12 @@ class FacebookService
     /**
      * Send a private Messenger DM to the person who left a specific comment.
      * Uses the Private Reply API (recipient.comment_id) — requires pages_messaging permission.
+     *
+     * Returns 0 on success, or the Facebook error code on failure.
      */
-    public function sendPrivateReply(string $pageAccessToken, string $commentId, string $message): bool
+    public function sendPrivateReply(string $pageAccessToken, string $commentId, string $message): int
     {
-        $response = Http::retry([100, 500], fn (\Throwable $e) => $e instanceof ConnectionException)
+        $response = Http::retry([100, 500], fn (\Throwable $e) => $e instanceof ConnectionException, throw: false)
             ->timeout(15)
             ->connectTimeout(5)
             ->post(self::GRAPH_URL.'/me/messages', [
@@ -188,15 +191,20 @@ class FacebookService
                 'access_token' => $pageAccessToken,
             ]);
 
-        if (! $response->successful()) {
-            Log::warning('Facebook: failed to send private reply', [
-                'comment_id' => $commentId,
-                'status' => $response->status(),
-                'body' => $response->body(),
-            ]);
+        if ($response->successful()) {
+            return 0;
         }
 
-        return $response->successful();
+        $errorCode = (int) ($response->json('error.code') ?? -1);
+
+        Log::warning('Facebook: failed to send private reply', [
+            'comment_id' => $commentId,
+            'error_code' => $errorCode,
+            'status' => $response->status(),
+            'body' => $response->body(),
+        ]);
+
+        return $errorCode;
     }
 
     /**

@@ -30,6 +30,10 @@ new class extends Component
 
     public string $sendResult = '';
 
+    public int $sendErrorCode = 0;
+
+    public string $conversationUrl = '';
+
     public function mount(Lead $lead): void
     {
         $this->lead = $lead;
@@ -126,17 +130,80 @@ new class extends Component
         }
 
         $this->sending = true;
+        $this->sendErrorCode = 0;
 
         try {
-            $sent = $facebook->sendPrivateReply($agent->facebook_page_access_token, $commentId, $this->draftedMessage);
-            $this->sendResult = $sent ? 'sent' : 'error:Facebook rejected the message. Ensure your Page has pages_messaging permission — reconnect at /profile if needed.';
+            $errorCode = $facebook->sendPrivateReply($agent->facebook_page_access_token, $commentId, $this->draftedMessage);
 
-            if ($sent && $this->lead->status === 'new') {
-                $this->lead->update(['status' => 'contacted']);
-                $this->lead->refresh();
+            if ($errorCode === 0) {
+                $this->sendResult = 'sent';
+
+                if ($this->lead->status === 'new') {
+                    $this->lead->update(['status' => 'contacted']);
+                    $this->lead->refresh();
+                }
+            } else {
+                $this->sendErrorCode = $errorCode;
+
+                if ($errorCode === 10900) {
+                    $senderId = $this->post?->facebook_sender_id;
+                    $this->conversationUrl = $senderId
+                        ? 'https://business.facebook.com/latest/inbox/messenger/?selected_item_id='.$senderId
+                        : 'https://business.facebook.com/latest/inbox/all/';
+                }
+
+                $this->sendResult = 'error:'.match ($errorCode) {
+                    10900 => 'You already sent a private message to this person from this comment.',
+                    200 => 'Your Facebook Page does not have permission to send Messenger messages. Go to /profile, disconnect your Page, and reconnect to grant the pages_messaging permission.',
+                    190 => 'Your Facebook Page access token has expired. Go to /profile and reconnect your Page to get a fresh token.',
+                    10 => 'Your Facebook app does not have the pages_messaging permission approved. Check your app settings in Meta for Developers.',
+                    4 => 'You have hit Facebook\'s messaging rate limit. Please wait a few minutes before trying again.',
+                    default => 'Facebook returned an unexpected error. Please try again or check your Page connection at /profile.',
+                };
             }
         } catch (Throwable $e) {
             $this->sendResult = 'error:'.$e->getMessage();
+        } finally {
+            $this->sending = false;
+        }
+    }
+
+    public function sendAnyway(FacebookService $facebook): void
+    {
+        if (! $this->post || ! $this->draftedMessage) {
+            return;
+        }
+
+        $senderId = $this->post->facebook_sender_id;
+
+        if (! $senderId) {
+            $this->sendResult = 'error:Sender ID not available for this post. Re-pull Facebook posts to capture it.';
+            $this->sendErrorCode = 0;
+
+            return;
+        }
+
+        $agent = auth()->user();
+        $this->sending = true;
+
+        try {
+            $sent = $facebook->sendMessage($agent->facebook_page_access_token, $senderId, $this->draftedMessage);
+
+            if ($sent) {
+                $this->sendResult = 'sent';
+                $this->sendErrorCode = 0;
+
+                if ($this->lead->status === 'new') {
+                    $this->lead->update(['status' => 'contacted']);
+                    $this->lead->refresh();
+                }
+            } else {
+                $this->sendResult = 'error:Could not send the message. Please try from your Messenger inbox directly.';
+                $this->sendErrorCode = 0;
+            }
+        } catch (Throwable $e) {
+            $this->sendResult = 'error:'.$e->getMessage();
+            $this->sendErrorCode = 0;
         } finally {
             $this->sending = false;
         }
@@ -297,8 +364,10 @@ new class extends Component
                         wire:loading.attr="disabled"
                         wire:target="sendFacebookReply"
                         class="inline-flex items-center gap-1.5 text-sm border border-blue-200 text-blue-700 hover:bg-blue-50 px-3 py-1.5 rounded-lg transition disabled:opacity-60">
-                    <span wire:loading.remove wire:target="sendFacebookReply">
-                        <img src="/logos/facebook.png" width="14" height="14" alt="">
+                    <span wire:loading.remove wire:target="sendFacebookReply" style="display:inline-flex;align-items:center;gap:6px;">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" style="flex-shrink:0;">
+                            <path d="M12 2C6.477 2 2 6.145 2 11.259c0 2.928 1.42 5.538 3.64 7.25V22l3.33-1.832A10.7 10.7 0 0 0 12 20.517c5.523 0 10-4.144 10-9.258C22 6.144 17.523 2 12 2Zm1.007 12.464-2.55-2.72-4.976 2.72 5.476-5.808 2.613 2.72 4.914-2.72-5.477 5.808Z"/>
+                        </svg>
                         Send via Messenger
                     </span>
                     <span wire:loading wire:target="sendFacebookReply">Sending...</span>
@@ -332,6 +401,25 @@ new class extends Component
             <p class="mt-2 text-sm text-green-700 bg-green-50 border border-green-200 rounded-lg px-3 py-2">
                 Message sent via Facebook Messenger. Lead status updated to Contacted.
             </p>
+        @elseif($sendErrorCode === 10900)
+            <div class="mt-2 bg-amber-50 border border-amber-200 rounded-lg px-4 py-3">
+                <p class="text-sm text-amber-800 mb-3">{{ substr($sendResult, 6) }} The conversation is already open in your Messenger inbox.</p>
+                <div class="flex flex-wrap gap-2">
+                    <button wire:click="sendAnyway"
+                            wire:loading.attr="disabled"
+                            wire:target="sendAnyway"
+                            class="inline-flex items-center gap-1.5 text-sm bg-blue-600 hover:bg-blue-700 text-white px-3 py-1.5 rounded-lg transition disabled:opacity-60">
+                        <span wire:loading.remove wire:target="sendAnyway">Send Anyway</span>
+                        <span wire:loading wire:target="sendAnyway">Sending...</span>
+                    </button>
+                    <a href="{{ $conversationUrl }}"
+                       target="_blank"
+                       rel="noopener noreferrer"
+                       class="inline-flex items-center gap-1.5 text-sm border border-gray-300 text-gray-700 hover:bg-gray-50 px-3 py-1.5 rounded-lg transition">
+                        Check Conversation ↗
+                    </a>
+                </div>
+            </div>
         @elseif(str_starts_with($sendResult, 'error:'))
             <p class="mt-2 text-sm text-red-700 bg-red-50 border border-red-200 rounded-lg px-3 py-2">
                 {{ substr($sendResult, 6) }}

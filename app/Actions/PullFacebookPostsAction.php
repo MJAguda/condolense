@@ -75,6 +75,7 @@ class PullFacebookPostsAction
                                 'source' => 'facebook',
                                 'source_id' => $sourceId,
                                 'source_url' => $comment['permalink_url'] ?? null,
+                                'facebook_sender_id' => $comment['author_id'] ?? null,
                                 'author_name' => $comment['author_name'],
                                 'content' => $comment['content'],
                                 'posted_at' => Carbon::createFromTimestamp($comment['posted_at']),
