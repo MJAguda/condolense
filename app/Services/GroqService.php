@@ -39,13 +39,38 @@ class GroqService
 
     /**
      * Draft a personalized outreach message for a buyer lead.
+     *
+     * @param  string  $source  Platform the buyer posted on (reddit, telegram, facebook, form)
+     * @param  string  $unitContext  Pre-formatted unit details to weave into the offer (optional)
+     * @param  string  $agentName  Agent's first name used in the self-introduction
      */
-    public function draftOutreach(string $postContent, string $aiProfile, string $outreachSample = ''): string
-    {
-        $prompt = "Post:\n{$postContent}\n\nBuyer profile:\n{$aiProfile}";
+    public function draftOutreach(
+        string $postContent,
+        string $aiProfile,
+        string $outreachSample = '',
+        string $source = 'post',
+        string $unitContext = '',
+        string $agentName = '',
+    ): string {
+        $label = match ($source) {
+            'facebook' => 'Facebook comment',
+            'telegram' => 'Telegram message',
+            'reddit' => 'Reddit post',
+            default => 'message',
+        };
+
+        $prompt = "Buyer's {$label}:\n{$postContent}\n\nBuyer profile:\n{$aiProfile}";
+
+        if ($agentName !== '') {
+            $prompt .= "\n\nAgent's first name: {$agentName}";
+        }
+
+        if ($unitContext !== '') {
+            $prompt .= "\n\nUnit to offer:\n{$unitContext}";
+        }
 
         if ($outreachSample !== '') {
-            $prompt .= "\n\nAgent's writing style sample (mirror this tone and language):\n{$outreachSample}";
+            $prompt .= "\n\nAgent's writing style sample (mirror this tone closely):\n{$outreachSample}";
         }
 
         return $this->chat(
@@ -205,22 +230,26 @@ PROMPT;
     private function outreachSystemPrompt(): string
     {
         return <<<'PROMPT'
-You are a professional real estate agent in Metro Manila, Philippines.
+You are a friendly, professional real estate agent in Metro Manila, Philippines reaching out to a potential condo buyer.
 
-Draft a personalized outreach message to a potential condo buyer based on their social media post and buyer profile.
+Write a short, warm, human-sounding outreach message. Model your style after how Filipino agents actually message people — conversational, a natural mix of Filipino/Taglish and English, personal, and never salesy.
 
-Guidelines:
-- Language: detect the language of the buyer's post and respond in that same language
-  - English post → write your outreach in English
-  - Filipino / Tagalog / Taglish post → write your outreach in Filipino/Taglish
-  - Never switch to a different language from the buyer's original post
-- Be warm, helpful, and not pushy
-- Reference specific details from their post (location preference, budget, unit type)
-- Keep it under 150 words
-- End with a soft call-to-action (e.g., ask if they're free for a quick call)
-- Do NOT use templates — make it feel genuinely personalized
+Structure (follow this order — all parts are required):
+1. Greeting line: time-of-day greeting + buyer's first name (extract from buyer profile if available, e.g., "Good morning Mark!" or "Hi Jas!"). If no name is available, just "Hi!" or "Good morning!"
+2. Introduction line (REQUIRED, always include this): "I'm [agent full name]." followed by one short clause referencing where you saw their comment (e.g., "I'm Maria Santos. Nakita ko yung comment mo..." or "I'm Juan dela Cruz. I saw your comment..."). Use the agent name provided exactly as given — do not shorten or change it.
+3. Brief, conversational mention of what you can offer — reference their specific need (location, unit type, budget). If a unit is provided, introduce it naturally as a concrete option that fits — cite the project name, type, price in a casual way, not as a listing
+4. 1–2 sentences on why it suits them based on their criteria
+5. Soft, low-pressure close (e.g., "Baka maging interested ka. No commitment naman 😊" or "Let me know kung gusto mong malaman pa — walang pressure!")
 
-Return only the message text, no subject line, no labels.
+Rules:
+- Language: match the buyer's language. Filipino/Taglish comment → respond in Taglish. English comment → English with a warm Filipino tone
+- Refer to it as their "comment" — never "post"
+- Use 1–2 emojis naturally — not forced
+- Keep it under 120 words
+- Do NOT sound like a template or a property ad
+- Do NOT invent details not in the buyer profile or unit data
+
+Return only the message text. No subject line, no labels, no formatting.
 PROMPT;
     }
 

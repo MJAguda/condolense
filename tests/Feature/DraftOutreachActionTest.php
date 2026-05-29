@@ -35,8 +35,8 @@ class DraftOutreachActionTest extends TestCase
         Http::assertSent(function (Request $request) {
             $system = $request['messages'][0]['content'] ?? '';
 
-            return str_contains($system, 'detect the language')
-                && str_contains($system, 'English post')
+            return str_contains($system, 'language')
+                && str_contains($system, 'English')
                 && str_contains($system, 'Filipino');
         });
     }
