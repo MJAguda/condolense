@@ -138,7 +138,7 @@ class FacebookService
         $response = Http::timeout(15)
             ->connectTimeout(5)
             ->get(self::GRAPH_URL."/{$postId}/comments", [
-                'fields' => 'id,message,from,created_time',
+                'fields' => 'id,message,from,created_time,permalink_url',
                 'limit' => 50,
                 'access_token' => $pageAccessToken,
             ]);
@@ -166,10 +166,37 @@ class FacebookService
                 'author_name' => $item['from']['name'] ?? 'Facebook User',
                 'content' => $message,
                 'posted_at' => strtotime($item['created_time'] ?? 'now'),
+                'permalink_url' => $item['permalink_url'] ?? null,
             ];
         }
 
         return $comments;
+    }
+
+    /**
+     * Send a private Messenger DM to the person who left a specific comment.
+     * Uses the Private Reply API (recipient.comment_id) — requires pages_messaging permission.
+     */
+    public function sendPrivateReply(string $pageAccessToken, string $commentId, string $message): bool
+    {
+        $response = Http::retry([100, 500], fn (\Throwable $e) => $e instanceof ConnectionException)
+            ->timeout(15)
+            ->connectTimeout(5)
+            ->post(self::GRAPH_URL.'/me/messages', [
+                'recipient' => ['comment_id' => $commentId],
+                'message' => ['text' => $message],
+                'access_token' => $pageAccessToken,
+            ]);
+
+        if (! $response->successful()) {
+            Log::warning('Facebook: failed to send private reply', [
+                'comment_id' => $commentId,
+                'status' => $response->status(),
+                'body' => $response->body(),
+            ]);
+        }
+
+        return $response->successful();
     }
 
     /**

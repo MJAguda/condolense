@@ -75,14 +75,4 @@ class PostFactory extends Factory
             'author_name' => "@{$channel}",
         ]);
     }
-
-    public function unread(): static
-    {
-        return $this->state(['read_at' => null]);
-    }
-
-    public function read(): static
-    {
-        return $this->state(['read_at' => now()]);
-    }
 }

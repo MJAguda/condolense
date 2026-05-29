@@ -49,15 +49,15 @@ class DashboardTest extends TestCase
             ->assertSeeInOrder(['Buyer Leads', '3']);
     }
 
-    public function test_unread_count_reflects_only_own_unread_buyer_posts(): void
+    public function test_unread_count_reflects_only_own_unread_buyer_leads(): void
     {
-        Post::factory()->buyer()->unread()->count(2)->create(['user_id' => $this->user->id]);
-        Post::factory()->buyer()->read()->create(['user_id' => $this->user->id]);
-        Post::factory()->buyer()->unread()->count(4)->create(); // other agent
+        Lead::factory()->unread()->count(2)->create(['user_id' => $this->user->id]);
+        Lead::factory()->read()->create(['user_id' => $this->user->id]);
+        Lead::factory()->unread()->count(4)->create(); // other agent
 
         $this->actingAs($this->user)
             ->get(route('dashboard'))
-            ->assertSee('2');
+            ->assertSeeInOrder(['Unread', '2']);
     }
 
     public function test_classification_breakdown_only_counts_own_posts(): void
@@ -76,8 +76,7 @@ class DashboardTest extends TestCase
 
     public function test_lead_status_breakdown_only_counts_own_leads(): void
     {
-        $post = Post::factory()->buyer()->create(['user_id' => $this->user->id]);
-        Lead::factory()->create(['user_id' => $this->user->id, 'post_id' => $post->id, 'status' => 'contacted']);
+        Lead::factory()->create(['user_id' => $this->user->id, 'status' => 'contacted']);
         Lead::factory()->count(5)->create(['status' => 'contacted']); // other agent
 
         $this->actingAs($this->user)

@@ -25,7 +25,7 @@ class LeadController extends Controller
 
     public function status(Request $request, Lead $lead): JsonResponse
     {
-        abort_if($lead->user_id !== null && $lead->user_id !== auth()->id(), 403);
+        abort_if($lead->user_id !== auth()->id(), 403);
 
         $data = $request->validate([
             'status' => ['required', 'in:new,contacted,replied,qualified,converted,dismissed'],
