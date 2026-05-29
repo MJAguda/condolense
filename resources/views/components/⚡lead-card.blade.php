@@ -5,6 +5,7 @@ use App\Actions\MatchLeadToUnitsAction;
 use App\Exceptions\GroqRateLimitException;
 use App\Models\Lead;
 use App\Models\Post;
+use App\Services\FacebookService;
 use Illuminate\Database\Eloquent\Collection;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Locked;
@@ -24,6 +25,10 @@ new class extends Component
     public string $draftedMessage = '';
 
     public string $aiError = '';
+
+    public bool $sending = false;
+
+    public string $sendResult = '';
 
     public function mount(Lead $lead): void
     {
@@ -92,6 +97,45 @@ new class extends Component
             $this->aiError = 'Error drafting message: '.$e->getMessage();
         } finally {
             $this->drafting = false;
+        }
+    }
+
+    public function sendFacebookReply(FacebookService $facebook): void
+    {
+        if (! $this->post || ! $this->draftedMessage) {
+            return;
+        }
+
+        $agent = auth()->user();
+
+        if (! $agent->facebook_page_access_token) {
+            $this->sendResult = 'error:Connect your Facebook Page at /profile first.';
+
+            return;
+        }
+
+        $commentId = str_replace('facebook_comment_', '', $this->post->source_id ?? '');
+
+        if (! $commentId) {
+            $this->sendResult = 'error:Cannot resolve the comment ID for this post.';
+
+            return;
+        }
+
+        $this->sending = true;
+
+        try {
+            $sent = $facebook->sendPrivateReply($agent->facebook_page_access_token, $commentId, $this->draftedMessage);
+            $this->sendResult = $sent ? 'sent' : 'error:Facebook rejected the message. Ensure your Page has pages_messaging permission — reconnect at /profile if needed.';
+
+            if ($sent && $this->lead->status === 'new') {
+                $this->lead->update(['status' => 'contacted']);
+                $this->lead->refresh();
+            }
+        } catch (Throwable $e) {
+            $this->sendResult = 'error:'.$e->getMessage();
+        } finally {
+            $this->sending = false;
         }
     }
 
@@ -245,6 +289,17 @@ new class extends Component
                     <img src="/logos/telegram.png" width="14" height="14" alt="">
                     Open in Telegram
                 </a>
+            @elseif($post->source === 'facebook' && $showDraft && $draftedMessage)
+                <button wire:click="sendFacebookReply"
+                        wire:loading.attr="disabled"
+                        wire:target="sendFacebookReply"
+                        class="inline-flex items-center gap-1.5 text-sm border border-blue-200 text-blue-700 hover:bg-blue-50 px-3 py-1.5 rounded-lg transition disabled:opacity-60">
+                    <span wire:loading.remove wire:target="sendFacebookReply">
+                        <img src="/logos/facebook.png" width="14" height="14" alt="">
+                        Send via Messenger
+                    </span>
+                    <span wire:loading wire:target="sendFacebookReply">Sending...</span>
+                </button>
             @endif
 
             <select wire:change="updateStatus($event.target.value)"
@@ -268,6 +323,16 @@ new class extends Component
                 </div>
                 <p class="text-sm text-gray-700 leading-relaxed whitespace-pre-wrap">{{ $draftedMessage }}</p>
             </div>
+        @endif
+
+        @if($sendResult === 'sent')
+            <p class="mt-2 text-sm text-green-700 bg-green-50 border border-green-200 rounded-lg px-3 py-2">
+                Message sent via Facebook Messenger. Lead status updated to Contacted.
+            </p>
+        @elseif(str_starts_with($sendResult, 'error:'))
+            <p class="mt-2 text-sm text-red-700 bg-red-50 border border-red-200 rounded-lg px-3 py-2">
+                {{ substr($sendResult, 6) }}
+            </p>
         @endif
 
         @if($this->matchedUnits->isNotEmpty())

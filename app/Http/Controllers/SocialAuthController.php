@@ -95,7 +95,7 @@ class SocialAuthController extends Controller
         $url = 'https://www.facebook.com/v20.0/dialog/oauth?'.http_build_query([
             'client_id' => config('services.facebook.business_app_id'),
             'redirect_uri' => route('auth.facebook.callback'),
-            'scope' => 'pages_messaging,pages_read_engagement,pages_show_list,pages_read_user_content',
+            'scope' => 'pages_messaging,pages_read_engagement,pages_show_list,pages_read_user_content,pages_manage_engagement',
             'state' => $state,
             'response_type' => 'code',
         ]);
