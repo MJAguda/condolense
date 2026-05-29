@@ -1,18 +1,25 @@
 <?php
 
+use App\Models\Lead;
 use App\Models\Post;
 use Livewire\Attributes\Computed;
 use Livewire\Component;
 use Livewire\WithPagination;
 
-new class extends Component {
+new class extends Component
+{
     use WithPagination;
 
-    public string $filter = 'buyer';
+    public string $filter = 'all';
+
     public string $minScore = '0';
+
     public string $sortBy = 'score';
+
     public string $location = '';
+
     public string $unitType = '';
+
     public string $urgency = '';
 
     public function updatedFilter(): void
@@ -43,7 +50,8 @@ new class extends Component {
     #[Computed]
     public function availableLocations(): array
     {
-        return Post::whereNotNull('ai_locations')
+        return Post::where('user_id', auth()->id())
+            ->whereNotNull('ai_locations')
             ->pluck('ai_locations')
             ->flatten()
             ->unique()
@@ -53,18 +61,27 @@ new class extends Component {
     }
 
     #[Computed]
-    public function posts()
+    public function leads()
     {
-        $query = Post::query()
-            ->when($this->filter !== 'all', fn ($q) => $q->where('ai_signal', $this->filter))
-            ->where('ai_score', '>=', (int) $this->minScore)
-            ->when($this->location, fn ($q) => $q->whereJsonContains('ai_locations', $this->location))
-            ->when($this->unitType, fn ($q) => $q->where('ai_unit_type', $this->unitType))
-            ->when($this->urgency, fn ($q) => $q->where('ai_urgency', $this->urgency));
+        $query = Lead::where('user_id', auth()->id())
+            ->with(['latestPost'])
+            ->whereHas('posts', function ($q) {
+                $q->where('ai_signal', 'buyer')
+                    ->where('ai_score', '>=', (int) $this->minScore)
+                    ->when($this->location, fn ($q2) => $q2->whereJsonContains('ai_locations', $this->location))
+                    ->when($this->unitType, fn ($q2) => $q2->where('ai_unit_type', $this->unitType))
+                    ->when($this->urgency, fn ($q2) => $q2->where('ai_urgency', $this->urgency));
+            })
+            ->when($this->filter !== 'all', fn ($q) => $q->where('status', $this->filter));
 
         return $this->sortBy === 'score'
-            ? $query->orderByDesc('ai_score')->paginate(10)
-            : $query->orderByDesc('posted_at')->paginate(10);
+            ? $query->orderByDesc(
+                Post::select('ai_score')
+                    ->whereColumn('lead_id', 'leads.id')
+                    ->orderByDesc('ai_score')
+                    ->limit(1)
+            )->paginate(10)
+            : $query->orderByDesc('updated_at')->paginate(10);
     }
 };
 ?>
@@ -73,7 +90,7 @@ new class extends Component {
     {{-- Filters --}}
     <div class="flex flex-wrap gap-3 mb-6 items-center">
         <div class="flex rounded-lg border border-gray-200 overflow-hidden text-sm">
-            @foreach(['all' => 'All', 'buyer' => 'Buyers', 'seller' => 'Sellers', 'noise' => 'Noise'] as $value => $label)
+            @foreach(['all' => 'All', 'new' => 'New', 'contacted' => 'Contacted', 'replied' => 'Replied', 'qualified' => 'Qualified', 'converted' => 'Converted', 'dismissed' => 'Dismissed'] as $value => $label)
                 <button wire:click="$set('filter', '{{ $value }}')"
                         class="px-4 py-2 transition {{ $filter === $value ? 'bg-indigo-600 text-white' : 'bg-white text-gray-600 hover:bg-gray-50' }}">
                     {{ $label }}
@@ -141,22 +158,22 @@ new class extends Component {
         </div>
     @endif
 
-    {{-- Post list --}}
+    {{-- Lead list --}}
     <div class="space-y-4">
-        @forelse($this->posts as $post)
-            <livewire:lead-card :post="$post" :key="$post->id" />
+        @forelse($this->leads as $lead)
+            <livewire:lead-card :lead="$lead" :key="$lead->id" />
         @empty
             <div class="text-center py-12 text-gray-400">
-                <p class="text-lg font-medium">No posts match your filters.</p>
-                <p class="text-sm mt-1">Try adjusting the signal type or minimum score.</p>
+                <p class="text-lg font-medium">No leads match your filters.</p>
+                <p class="text-sm mt-1">Try adjusting the status or minimum score.</p>
             </div>
         @endforelse
     </div>
 
     {{-- Pagination --}}
-    @if($this->posts->hasPages())
+    @if($this->leads->hasPages())
         <div class="mt-6">
-            {{ $this->posts->links() }}
+            {{ $this->leads->links() }}
         </div>
     @endif
 </div>

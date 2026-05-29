@@ -6,7 +6,6 @@ use Database\Factories\PostFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class Post extends Model
 {
@@ -30,7 +29,7 @@ class Post extends Model
         'ai_score',
         'ai_profile',
         'ai_classified_at',
-        'read_at',
+        'lead_id',
     ];
 
     protected function casts(): array
@@ -42,6 +41,7 @@ class Post extends Model
             'ai_budget_min' => 'integer',
             'ai_budget_max' => 'integer',
             'ai_score' => 'integer',
+            /** @deprecated read_at moved to Lead — remove after cleanup migration */
             'read_at' => 'datetime',
         ];
     }
@@ -51,9 +51,9 @@ class Post extends Model
         return $this->belongsTo(User::class);
     }
 
-    public function lead(): HasOne
+    public function lead(): BelongsTo
     {
-        return $this->hasOne(Lead::class);
+        return $this->belongsTo(Lead::class);
     }
 
     public function isClassified(): bool

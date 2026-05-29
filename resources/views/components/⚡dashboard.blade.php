@@ -17,7 +17,7 @@ new class extends Component
         return [
             'total_buyer' => Post::where('user_id', $userId)->where('ai_signal', 'buyer')->count(),
             'buyer_last_7d' => Post::where('user_id', $userId)->where('ai_signal', 'buyer')->where('created_at', '>=', $sevenDaysAgo)->count(),
-            'unread_buyer' => Post::where('user_id', $userId)->where('ai_signal', 'buyer')->whereNull('read_at')->count(),
+            'unread_buyer' => Lead::where('user_id', $userId)->whereNull('read_at')->count(),
             'by_signal' => Post::where('user_id', $userId)->selectRaw('ai_signal, count(*) as count')->groupBy('ai_signal')->pluck('count', 'ai_signal'),
             'by_source' => Post::where('user_id', $userId)->selectRaw('source, count(*) as count')->groupBy('source')->pluck('count', 'source'),
             'last_pull_per_source' => Post::where('user_id', $userId)->selectRaw('source, max(created_at) as last_at')->groupBy('source')->pluck('last_at', 'source'),
@@ -31,7 +31,7 @@ new class extends Component
 
         return [
             'by_status' => Lead::where('user_id', $userId)->selectRaw('status, count(*) as count')->groupBy('status')->pluck('count', 'status'),
-            'drafts_last_7d' => Lead::where('user_id', $userId)->whereNotNull('drafted_message')->where('updated_at', '>=', now()->subDays(7))->count(),
+            'drafts_last_7d' => Lead::where('user_id', $userId)->whereNotNull('drafted_at')->where('drafted_at', '>=', now()->subDays(7))->count(),
         ];
     }
 
@@ -94,7 +94,7 @@ new class extends Component
                 <div>
                     <p style="font-size:0.7rem; font-weight:600; letter-spacing:0.05em; text-transform:uppercase; opacity:{{ $hasUnread ? '0.8' : '0.7' }}; margin-bottom:0.25rem;">Unread</p>
                     <p style="font-size:2.25rem; font-weight:800; line-height:1; color:{{ $hasUnread ? 'white' : '#1e293b' }};">{{ $this->postStats['unread_buyer'] }}</p>
-                    <p style="font-size:0.75rem; opacity:0.65; margin-top:0.25rem;">buyer posts</p>
+                    <p style="font-size:0.75rem; opacity:0.65; margin-top:0.25rem;">unread leads</p>
                 </div>
                 <div style="background:{{ $hasUnread ? 'rgba(255,255,255,0.2)' : '#e2e8f0' }}; border-radius:0.625rem; padding:0.5rem;">
                     <svg width="22" height="22" fill="none" viewBox="0 0 24 24" stroke="{{ $hasUnread ? 'white' : '#94a3b8' }}" stroke-width="1.8">

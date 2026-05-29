@@ -7,7 +7,7 @@ use App\Http\Controllers\ProjectController;
 use App\Http\Controllers\SocialAuthController;
 use App\Http\Controllers\UnitController;
 use App\Http\Controllers\WebhookController;
-use App\Models\Post;
+use App\Models\Lead;
 use App\Models\Project;
 use Illuminate\Support\Facades\Route;
 
@@ -61,18 +61,22 @@ Route::middleware('auth')->group(function () {
     Route::get('/auth/telegram/callback', [SocialAuthController::class, 'telegramCallback'])->name('auth.telegram.callback');
     Route::post('/auth/telegram/disconnect', [SocialAuthController::class, 'telegramDisconnect'])->name('auth.telegram.disconnect');
 
-    Route::get('/api/leads/{post}/read', function (Post $post) {
-        $post->update(['read_at' => now()]);
+    Route::get('/api/leads/{lead}/read', function (Lead $lead) {
+        abort_if($lead->user_id !== auth()->id(), 403);
+
+        $lead->update(['read_at' => now()]);
 
         return response()->json([
-            'count' => Post::where('ai_signal', 'buyer')->whereNull('read_at')->count(),
+            'count' => Lead::where('user_id', auth()->id())->whereNull('read_at')->count(),
         ]);
     })->name('leads.read');
-});
 
-Route::get('/api/leads/unread-count', fn () => response()->json([
-    'count' => Post::where('ai_signal', 'buyer')->whereNull('read_at')->count(),
-]))->name('leads.unread-count');
+    Route::get('/api/leads/unread-count', function () {
+        return response()->json([
+            'count' => Lead::where('user_id', auth()->id())->whereNull('read_at')->count(),
+        ]);
+    })->name('leads.unread-count');
+});
 
 // Facebook Messenger webhook — no auth, CSRF excluded in bootstrap/app.php
 Route::get('/webhook/facebook', [WebhookController::class, 'verify'])->name('webhook.facebook.verify');

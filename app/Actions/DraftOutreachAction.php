@@ -19,9 +19,23 @@ class DraftOutreachAction
             outreachSample: $agent?->outreach_sample ?? '',
         );
 
-        return Lead::updateOrCreate(
-            ['post_id' => $post->id],
-            ['drafted_message' => $message, 'status' => 'new', 'user_id' => $agent?->id],
+        $contactKey = Lead::contactKeyFor($post);
+
+        $lead = Lead::updateOrCreate(
+            ['user_id' => $agent?->id, 'contact_key' => $contactKey],
+            [
+                'source' => $post->source,
+                'author_name' => $post->author_name,
+                'drafted_message' => $message,
+                'drafted_at' => now(),
+                'status' => 'new',
+            ],
         );
+
+        if ($post->lead_id !== $lead->id) {
+            $post->update(['lead_id' => $lead->id]);
+        }
+
+        return $lead;
     }
 }

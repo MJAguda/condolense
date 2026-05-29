@@ -13,7 +13,9 @@ use Livewire\Component;
 new class extends Component
 {
     #[Locked]
-    public Post $post;
+    public Lead $lead;
+
+    public ?Post $post = null;
 
     public bool $drafting = false;
 
@@ -23,12 +25,13 @@ new class extends Component
 
     public string $aiError = '';
 
-    public function mount(Post $post): void
+    public function mount(Lead $lead): void
     {
-        $this->post = $post;
+        $this->lead = $lead;
+        $this->post = $lead->latestPost;
 
-        if ($post->lead && $post->lead->drafted_message) {
-            $this->draftedMessage = $post->lead->drafted_message;
+        if ($lead->drafted_message) {
+            $this->draftedMessage = $lead->drafted_message;
             $this->showDraft = true;
         }
     }
@@ -36,6 +39,10 @@ new class extends Component
     #[Computed]
     public function matchedUnits(): Collection
     {
+        if (! $this->post) {
+            return new Collection;
+        }
+
         return app(MatchLeadToUnitsAction::class)->execute($this->post, auth()->user());
     }
 
@@ -67,14 +74,18 @@ new class extends Component
 
     public function draft(DraftOutreachAction $action): void
     {
+        if (! $this->post) {
+            return;
+        }
+
         $this->aiError = '';
         $this->drafting = true;
 
         try {
             $lead = $action->execute($this->post, auth()->user());
+            $this->lead = $lead;
             $this->draftedMessage = $lead->drafted_message ?? '';
             $this->showDraft = true;
-            $this->post->refresh();
         } catch (GroqRateLimitException $e) {
             $this->aiError = $e->getMessage();
         } catch (Throwable $e) {
@@ -86,17 +97,14 @@ new class extends Component
 
     public function updateStatus(string $status): void
     {
-        $lead = Lead::firstOrCreate(
-            ['post_id' => $this->post->id],
-            ['status' => 'new', 'user_id' => auth()->id()],
-        );
-        $lead->update(['status' => $status]);
-        $this->post->refresh();
+        $this->lead->update(['status' => $status]);
+        $this->lead->refresh();
     }
 };
 ?>
 
 <div class="bg-white rounded-xl border border-gray-200 p-5 hover:border-gray-300 transition">
+    @if($post)
     <div class="flex items-start justify-between gap-4">
         {{-- Post content --}}
         <div class="flex-1 min-w-0">
@@ -119,11 +127,16 @@ new class extends Component
                     @endif
                 </span>
 
+                @php $postCount = $lead->posts()->count(); @endphp
+                @if($postCount > 1)
+                    <span class="text-xs bg-gray-100 text-gray-500 px-2 py-0.5 rounded-full">{{ $postCount }} posts</span>
+                @endif
+
                 @if($post->sourceUrl())
                     <a href="{{ $post->sourceUrl() }}"
                        target="_blank"
                        rel="noopener noreferrer"
-                       onclick="fetch('{{ route('leads.read', $post) }}').then(r => r.json()).then(d => window.dispatchEvent(new CustomEvent('lead-read', { detail: d })))"
+                       onclick="fetch('{{ route('leads.read', $lead) }}').then(r => r.json()).then(d => window.dispatchEvent(new CustomEvent('lead-read', { detail: d })))"
                        class="text-xs text-indigo-500 hover:text-indigo-700 font-medium">
                         View Original ↗
                     </a>
@@ -192,101 +205,98 @@ new class extends Component
         </div>
     </div>
 
-    {{-- Actions (buyers only) --}}
-    @if($post->isBuyerSignal())
-        <div class="mt-4 pt-4 border-t border-gray-100">
-            @if($aiError)
-                <p class="mt-2 text-sm text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">{{ $aiError }}</p>
+    {{-- Actions --}}
+    <div class="mt-4 pt-4 border-t border-gray-100">
+        @if($aiError)
+            <p class="mt-2 text-sm text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">{{ $aiError }}</p>
+        @endif
+
+        <div class="flex flex-wrap items-center gap-3">
+            <button wire:click="draft"
+                    wire:loading.attr="disabled"
+                    class="text-sm {{ $showDraft ? 'bg-white border border-gray-200 text-gray-600 hover:bg-gray-50' : 'bg-indigo-600 text-white hover:bg-indigo-700' }} px-4 py-1.5 rounded-lg transition disabled:opacity-60">
+                <span wire:loading.remove wire:target="draft">{{ $showDraft ? 'Redraft' : 'Draft Outreach' }}</span>
+                <span wire:loading wire:target="draft">Drafting...</span>
+            </button>
+
+            {{-- Platform message button --}}
+            @if($post->source === 'reddit' && $post->author_name && $post->author_name !== '[deleted]')
+                @php
+                    $subject = urlencode('Hi! Regarding your condo search');
+                    $message = urlencode($draftedMessage ?: 'Hi! I came across your post about looking for a condo in Metro Manila. I\'d love to help you find the right unit. When is a good time to connect?');
+                    $redditComposeUrl = "https://www.reddit.com/message/compose/?to={$post->author_name}&subject={$subject}&message={$message}";
+                @endphp
+                <a href="{{ $redditComposeUrl }}"
+                   target="_blank"
+                   rel="noopener noreferrer"
+                   class="inline-flex items-center gap-1.5 text-sm border border-orange-200 text-orange-600 hover:bg-orange-50 px-3 py-1.5 rounded-lg transition">
+                    <img src="/logos/reddit.png" width="14" height="14" alt="">
+                    Message on Reddit
+                </a>
+            @elseif($post->source === 'telegram')
+                @php
+                    $channel = ltrim($post->author_name, '@');
+                    $telegramUrl = "https://t.me/{$channel}";
+                @endphp
+                <a href="{{ $telegramUrl }}"
+                   target="_blank"
+                   rel="noopener noreferrer"
+                   class="inline-flex items-center gap-1.5 text-sm border border-sky-200 text-sky-600 hover:bg-sky-50 px-3 py-1.5 rounded-lg transition">
+                    <img src="/logos/telegram.png" width="14" height="14" alt="">
+                    Open in Telegram
+                </a>
             @endif
 
-            <div class="flex flex-wrap items-center gap-3">
-                <button wire:click="draft"
-                        wire:loading.attr="disabled"
-                        class="text-sm {{ $showDraft ? 'bg-white border border-gray-200 text-gray-600 hover:bg-gray-50' : 'bg-indigo-600 text-white hover:bg-indigo-700' }} px-4 py-1.5 rounded-lg transition disabled:opacity-60">
-                    <span wire:loading.remove wire:target="draft">{{ $showDraft ? 'Redraft' : 'Draft Outreach' }}</span>
-                    <span wire:loading wire:target="draft">Drafting...</span>
-                </button>
+            <select wire:change="updateStatus($event.target.value)"
+                    class="text-sm border border-gray-200 rounded-lg px-2 py-1.5 text-gray-700">
+                @foreach(['new' => 'New', 'contacted' => 'Contacted', 'replied' => 'Replied', 'qualified' => 'Qualified', 'converted' => 'Converted', 'dismissed' => 'Dismissed'] as $val => $lbl)
+                    <option value="{{ $val }}" @selected($lead->status === $val)>{{ $lbl }}</option>
+                @endforeach
+            </select>
+        </div>
 
-                {{-- Platform message button --}}
-                @if($post->source === 'reddit' && $post->author_name && $post->author_name !== '[deleted]')
-                    @php
-                        $subject = urlencode('Hi! Regarding your condo search');
-                        $message = urlencode($draftedMessage ?: 'Hi! I came across your post about looking for a condo in Metro Manila. I\'d love to help you find the right unit. When is a good time to connect?');
-                        $redditComposeUrl = "https://www.reddit.com/message/compose/?to={$post->author_name}&subject={$subject}&message={$message}";
-                    @endphp
-                    <a href="{{ $redditComposeUrl }}"
-                       target="_blank"
-                       rel="noopener noreferrer"
-                       class="inline-flex items-center gap-1.5 text-sm border border-orange-200 text-orange-600 hover:bg-orange-50 px-3 py-1.5 rounded-lg transition">
-                        <img src="/logos/reddit.png" width="14" height="14" alt="">
-                        Message on Reddit
-                    </a>
-                @elseif($post->source === 'telegram')
-                    @php
-                        $channel = ltrim($post->author_name, '@');
-                        $telegramUrl = "https://t.me/{$channel}";
-                    @endphp
-                    <a href="{{ $telegramUrl }}"
-                       target="_blank"
-                       rel="noopener noreferrer"
-                       class="inline-flex items-center gap-1.5 text-sm border border-sky-200 text-sky-600 hover:bg-sky-50 px-3 py-1.5 rounded-lg transition">
-                        <img src="/logos/telegram.png" width="14" height="14" alt="">
-                        Open in Telegram
-                    </a>
-                @endif
-
-                @if($post->lead)
-                    <select wire:change="updateStatus($event.target.value)"
-                            class="text-sm border border-gray-200 rounded-lg px-2 py-1.5 text-gray-700">
-                        @foreach(['new' => 'New', 'contacted' => 'Contacted', 'replied' => 'Replied', 'qualified' => 'Qualified', 'converted' => 'Converted', 'dismissed' => 'Dismissed'] as $val => $lbl)
-                            <option value="{{ $val }}" @selected($post->lead->status === $val)>{{ $lbl }}</option>
-                        @endforeach
-                    </select>
-                @endif
-            </div>
-
-            @if($showDraft && $draftedMessage)
-                <div class="mt-3 bg-indigo-50 border border-indigo-100 rounded-lg p-4">
-                    <div class="flex items-center justify-between mb-2">
-                        <span class="text-xs font-semibold text-indigo-700 uppercase tracking-wide">AI Draft</span>
-                        <button onclick="
-                            const p = this.closest('.bg-indigo-50').querySelector('p');
-                            navigator.clipboard.writeText(p.innerText);
-                            this.textContent = 'Copied!';
-                            setTimeout(() => this.textContent = 'Copy', 2000);
-                        " class="text-xs text-indigo-600 hover:text-indigo-800">Copy</button>
-                    </div>
-                    <p class="text-sm text-gray-700 leading-relaxed whitespace-pre-wrap">{{ $draftedMessage }}</p>
+        @if($showDraft && $draftedMessage)
+            <div class="mt-3 bg-indigo-50 border border-indigo-100 rounded-lg p-4">
+                <div class="flex items-center justify-between mb-2">
+                    <span class="text-xs font-semibold text-indigo-700 uppercase tracking-wide">AI Draft</span>
+                    <button onclick="
+                        const p = this.closest('.bg-indigo-50').querySelector('p');
+                        navigator.clipboard.writeText(p.innerText);
+                        this.textContent = 'Copied!';
+                        setTimeout(() => this.textContent = 'Copy', 2000);
+                    " class="text-xs text-indigo-600 hover:text-indigo-800">Copy</button>
                 </div>
-            @endif
+                <p class="text-sm text-gray-700 leading-relaxed whitespace-pre-wrap">{{ $draftedMessage }}</p>
+            </div>
+        @endif
 
-            @if($this->matchedUnits->isNotEmpty())
-                <div class="mt-3 border border-emerald-100 rounded-lg overflow-hidden">
-                    <div class="bg-emerald-50 px-3 py-2">
-                        <span class="text-xs font-semibold text-emerald-700 uppercase tracking-wide">Matching Units ({{ $this->matchedUnits->count() }})</span>
-                    </div>
-                    <div class="divide-y divide-gray-100">
-                        @foreach($this->matchedUnits as $unit)
-                            <div class="flex items-center justify-between gap-3 px-3 py-2 bg-white hover:bg-gray-50 transition">
-                                <div class="flex items-center gap-2 min-w-0">
-                                    <span class="inline-flex items-center bg-purple-50 text-purple-700 text-xs px-2 py-0.5 rounded-full font-medium flex-shrink-0">{{ $unit->unitTypeLabel() }}</span>
-                                    <div class="min-w-0">
-                                        <span class="text-sm font-medium text-gray-800 truncate block">{{ $unit->project->name }}</span>
-                                        <span class="text-xs text-gray-400 truncate block">{{ $unit->project->location }}</span>
-                                    </div>
-                                </div>
-                                <div class="flex items-center gap-2 flex-shrink-0">
-                                    <span class="text-sm font-semibold text-emerald-700">₱{{ number_format($unit->total_contract_price / 1_000_000, 1) }}M</span>
-                                    <button wire:click="appendUnitToDraft({{ $unit->id }})"
-                                            class="text-xs text-indigo-600 hover:text-indigo-800 border border-indigo-200 hover:border-indigo-400 px-2 py-0.5 rounded transition">
-                                        Use
-                                    </button>
+        @if($this->matchedUnits->isNotEmpty())
+            <div class="mt-3 border border-emerald-100 rounded-lg overflow-hidden">
+                <div class="bg-emerald-50 px-3 py-2">
+                    <span class="text-xs font-semibold text-emerald-700 uppercase tracking-wide">Matching Units ({{ $this->matchedUnits->count() }})</span>
+                </div>
+                <div class="divide-y divide-gray-100">
+                    @foreach($this->matchedUnits as $unit)
+                        <div class="flex items-center justify-between gap-3 px-3 py-2 bg-white hover:bg-gray-50 transition">
+                            <div class="flex items-center gap-2 min-w-0">
+                                <span class="inline-flex items-center bg-purple-50 text-purple-700 text-xs px-2 py-0.5 rounded-full font-medium flex-shrink-0">{{ $unit->unitTypeLabel() }}</span>
+                                <div class="min-w-0">
+                                    <span class="text-sm font-medium text-gray-800 truncate block">{{ $unit->project->name }}</span>
+                                    <span class="text-xs text-gray-400 truncate block">{{ $unit->project->location }}</span>
                                 </div>
                             </div>
-                        @endforeach
-                    </div>
+                            <div class="flex items-center gap-2 flex-shrink-0">
+                                <span class="text-sm font-semibold text-emerald-700">₱{{ number_format($unit->total_contract_price / 1_000_000, 1) }}M</span>
+                                <button wire:click="appendUnitToDraft({{ $unit->id }})"
+                                        class="text-xs text-indigo-600 hover:text-indigo-800 border border-indigo-200 hover:border-indigo-400 px-2 py-0.5 rounded transition">
+                                    Use
+                                </button>
+                            </div>
+                        </div>
+                    @endforeach
                 </div>
-            @endif
-        </div>
+            </div>
+        @endif
+    </div>
     @endif
 </div>
