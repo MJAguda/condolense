@@ -8,6 +8,12 @@
                 <p class="text-gray-500 text-sm mt-1">Your AI-powered lead inbox for Metro Manila & Cebu</p>
             </div>
 
+            @if(session('error'))
+                <div class="bg-red-50 border border-red-200 text-red-700 text-sm rounded-lg px-4 py-3 mb-4">
+                    {{ session('error') }}
+                </div>
+            @endif
+
             <form action="{{ route('login.store') }}" method="POST" class="bg-white rounded-xl border border-gray-200 p-6 space-y-4">
                 @csrf
 

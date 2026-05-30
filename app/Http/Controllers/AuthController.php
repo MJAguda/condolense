@@ -7,6 +7,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
 
@@ -74,23 +75,45 @@ class AuthController extends Controller
 
     public function facebookLoginCallback(Request $request): RedirectResponse
     {
+        $callbackUrl = route('auth.facebook.login.callback');
+
         if ($request->input('state') !== $request->session()->pull('facebook_login_state')) {
+            Log::error('Facebook login: state mismatch', [
+                'callback_url' => $callbackUrl,
+                'has_state_in_request' => $request->has('state'),
+                'has_session_state' => $request->session()->has('facebook_login_state'),
+                'facebook_error' => $request->input('error'),
+                'facebook_error_description' => $request->input('error_description'),
+            ]);
+
             return redirect()->route('login')->with('error', 'Invalid OAuth state. Please try again.');
         }
 
         if ($request->has('error')) {
-            return redirect()->route('login')->with('error', 'Facebook authorization was denied.');
+            Log::error('Facebook login: authorization denied', [
+                'error' => $request->input('error'),
+                'error_description' => $request->input('error_description'),
+                'callback_url' => $callbackUrl,
+            ]);
+
+            return redirect()->route('login')->with('error', 'Facebook authorization was denied: '.$request->input('error_description', $request->input('error')));
         }
 
         $tokenResponse = Http::get('https://graph.facebook.com/v20.0/oauth/access_token', [
             'client_id' => config('services.facebook.consumer_app_id'),
             'client_secret' => config('services.facebook.consumer_app_secret'),
-            'redirect_uri' => route('auth.facebook.login.callback'),
+            'redirect_uri' => $callbackUrl,
             'code' => $request->input('code'),
         ]);
 
         if (! $tokenResponse->successful()) {
-            return redirect()->route('login')->with('error', 'Failed to authenticate with Facebook.');
+            Log::error('Facebook login: token exchange failed', [
+                'status' => $tokenResponse->status(),
+                'body' => $tokenResponse->body(),
+                'callback_url' => $callbackUrl,
+            ]);
+
+            return redirect()->route('login')->with('error', 'Failed to authenticate with Facebook. Please try again.');
         }
 
         $profileResponse = Http::get('https://graph.facebook.com/v20.0/me', [
@@ -99,7 +122,12 @@ class AuthController extends Controller
         ]);
 
         if (! $profileResponse->successful()) {
-            return redirect()->route('login')->with('error', 'Failed to retrieve Facebook profile.');
+            Log::error('Facebook login: profile fetch failed', [
+                'status' => $profileResponse->status(),
+                'body' => $profileResponse->body(),
+            ]);
+
+            return redirect()->route('login')->with('error', 'Failed to retrieve Facebook profile. Please try again.');
         }
 
         $profile = $profileResponse->json();
