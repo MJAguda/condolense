@@ -8,5 +8,6 @@
         </p>
     </div>
 
+    <style>@keyframes spin { to { transform: rotate(360deg); } }</style>
     <livewire:lead-inbox />
 </x-layouts.app>
