@@ -106,6 +106,9 @@ new class extends Component
 
             <div>
                 <label class="block text-sm font-medium text-gray-700 mb-1">Email</label>
+                @if(str_starts_with(auth()->user()->email, 'fb_') && str_ends_with(auth()->user()->email, '@placeholder.condolense'))
+                    <p class="text-amber-600 text-xs mb-1">Your Facebook account didn't share an email. Please set a real email address here.</p>
+                @endif
                 <input type="email" wire:model="email"
                        class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 @error('email') border-red-400 @enderror">
                 @error('email') <p class="text-red-500 text-xs mt-1">{{ $message }}</p> @enderror

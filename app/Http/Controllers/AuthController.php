@@ -145,13 +145,9 @@ class AuthController extends Controller
         }
 
         if (! $user) {
-            if (! $email) {
-                return redirect()->route('login')->with('error', 'Your Facebook account did not share an email address. Please register manually.');
-            }
-
             $user = User::create([
                 'name' => $name,
-                'email' => $email,
+                'email' => $email ?? 'fb_'.$facebookId.'@placeholder.condolense',
                 'facebook_id' => $facebookId,
                 'password' => Str::random(32),
             ]);
