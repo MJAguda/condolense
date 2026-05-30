@@ -102,7 +102,7 @@ new class extends Component
     public function leads()
     {
         $query = Lead::where('user_id', auth()->id())
-            ->with(['latestPost'])
+            ->with(['latestPost', 'posts' => fn ($q) => $q->orderBy('posted_at')])
             ->whereHas('posts', function ($q) {
                 $q->when($this->signal !== 'all', fn ($q2) => $q2->where('ai_signal', $this->signal))
                     ->where('ai_score', '>=', (int) $this->minScore)

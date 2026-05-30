@@ -217,7 +217,7 @@ new class extends Component
 };
 ?>
 
-<div class="bg-white rounded-xl border border-gray-200 p-5 hover:border-gray-300 transition">
+<div x-data="{ open: false }" class="bg-white rounded-xl border border-gray-200 p-5 hover:border-gray-300 transition">
     @if($post)
     <div class="flex items-start justify-between gap-4">
         {{-- Post content --}}
@@ -241,9 +241,11 @@ new class extends Component
                     @endif
                 </span>
 
-                @php $postCount = $lead->posts()->count(); @endphp
-                @if($postCount > 1)
-                    <span class="text-xs bg-gray-100 text-gray-500 px-2 py-0.5 rounded-full">{{ $postCount }} posts</span>
+                @if($lead->posts->count() > 1)
+                    <button x-on:click="open = !open"
+                            class="inline-flex items-center gap-1 text-xs bg-indigo-50 text-indigo-600 hover:bg-indigo-100 px-2 py-0.5 rounded-full transition">
+                        <span x-text="open ? 'Hide messages' : '{{ $lead->posts->count() }} messages ▼'">{{ $lead->posts->count() }} messages ▼</span>
+                    </button>
                 @endif
 
                 @if($post->sourceUrl())
@@ -258,6 +260,28 @@ new class extends Component
             </div>
 
             <p class="text-gray-700 text-sm leading-relaxed mb-3">{{ $post->content }}</p>
+
+            {{-- Collapsible: all messages from this person --}}
+            @if($lead->posts->count() > 1)
+                <div x-show="open"
+                     x-transition:enter="transition ease-out duration-150"
+                     x-transition:enter-start="opacity-0 -translate-y-1"
+                     x-transition:enter-end="opacity-100 translate-y-0"
+                     style="display:none"
+                     class="mb-3 border border-gray-100 rounded-lg divide-y divide-gray-100 max-h-72 overflow-y-auto">
+                    @foreach($lead->posts as $p)
+                        <div class="px-3 py-2.5 {{ $p->id === $post->id ? 'bg-indigo-50' : 'bg-white' }}">
+                            <div class="flex items-center gap-2 mb-1">
+                                <span class="text-xs text-gray-400">{{ $p->posted_at->diffForHumans() }}</span>
+                                @if($p->id === $post->id)
+                                    <span class="text-xs text-indigo-500 font-medium">latest</span>
+                                @endif
+                            </div>
+                            <p class="text-sm text-gray-700 leading-relaxed">{{ $p->content }}</p>
+                        </div>
+                    @endforeach
+                </div>
+            @endif
 
             {{-- AI tags --}}
             @if($post->isClassified())
