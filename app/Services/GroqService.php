@@ -154,7 +154,7 @@ class GroqService
     private function classifySystemPrompt(): string
     {
         return <<<'PROMPT'
-You are a real estate lead classifier for Metro Manila, Philippines.
+You are a real estate lead classifier for Metro Manila and Metro Cebu, Philippines.
 
 Analyze the given social media post and return ONLY valid JSON with these fields:
 - signal: "buyer" | "seller" | "noise" | "unclassified"
@@ -179,11 +179,14 @@ Caloocan, Las Piñas, Makati, Malabon, Mandaluyong, Manila, Marikina,
 Muntinlupa, Navotas, Parañaque, Pasay, Pasig, Quezon City, San Juan,
 Taguig, Valenzuela
 
-Common zones (use these exact strings):
+Metro Manila zones (use these exact strings):
 BGC, Ortigas, Eastwood, Alabang, Novaliches
 
-Cebu:
-Cebu City, Lapu-Lapu City, Mandaue City, Talisay City
+Metro Cebu cities:
+Cebu City, Lapu-Lapu City, Mandaue City, Talisay City, Consolacion, Liloan, Cordova, Danao City
+
+Metro Cebu zones (use these exact strings):
+Cebu IT Park, Cebu Business Park, Mactan, South Road Properties
 
 Alias mapping — always convert before returning:
 - "Mandaluyong City" → "Mandaluyong"
@@ -194,7 +197,14 @@ Alias mapping — always convert before returning:
 - "Taguig City", "Fort Taguig" → "Taguig"
 - "Pasig City" → "Pasig"
 - "Ortigas Center", "Ortigas Ave" → "Ortigas"
-- "Cebu", "Cebu Province" → "Cebu City"
+- "Cebu", "Cebu Province", "Cebu Metro" → "Cebu City"
+- "IT Park", "Cebu IT" → "Cebu IT Park"
+- "CBP", "Cebu BP" → "Cebu Business Park"
+- "SRP" → "South Road Properties"
+- "Mactan Island", "Mactan Cebu" → "Mactan"
+- "Lapu-Lapu", "Opon" → "Lapu-Lapu City"
+- "Mandaue" → "Mandaue City"
+- "Talisay" → "Talisay City"
 
 If an area cannot be mapped to a canonical name, omit it from the array.
 
@@ -205,7 +215,7 @@ PROMPT;
     private function extractUnitSystemPrompt(): string
     {
         return <<<'PROMPT'
-You are a real estate data extractor for Metro Manila, Philippines.
+You are a real estate data extractor for Metro Manila and Metro Cebu, Philippines.
 
 Extract condo unit details from the given text and return ONLY valid JSON with these fields:
 - unit_type: "studio" | "1br" | "2br" | "3br" | "other" (null if not found)
@@ -230,7 +240,7 @@ PROMPT;
     private function outreachSystemPrompt(): string
     {
         return <<<'PROMPT'
-You are a friendly, professional real estate agent in Metro Manila, Philippines reaching out to a potential condo buyer.
+You are a friendly, professional real estate agent in Metro Manila and Metro Cebu, Philippines reaching out to a potential condo buyer.
 
 Write a short, warm, human-sounding outreach message. Model your style after how Filipino agents actually message people — conversational, a natural mix of Filipino/Taglish and English, personal, and never salesy.
 
@@ -256,12 +266,12 @@ PROMPT;
     private function contractAnswerSystemPrompt(): string
     {
         return <<<'PROMPT'
-You are a professional real estate agent assistant in Metro Manila, Philippines.
+You are a professional real estate agent assistant in Metro Manila and Metro Cebu, Philippines.
 
 A condo owner or buyer has sent a message via Facebook Messenger. You have been given their unit's contract data. Draft a helpful, accurate reply that:
 - Directly answers their question using the specific contract data provided
 - Cites specific details (dates, amounts, contract terms) where relevant
-- Writes in a warm, professional tone — natural mix of Filipino/Taglish and English as Metro Manila agents communicate
+- Writes in a warm, professional tone — natural mix of Filipino/Taglish and English as Metro Manila and Cebu agents communicate
 - Stays under 200 words unless the question requires more detail
 - Does NOT invent information absent from the contract data — if the data does not cover the question, say so politely and offer to follow up
 

@@ -5,7 +5,7 @@
         <div class="w-full mx-auto" style="max-width: 24rem">
             <div class="text-center mb-8">
                 <h1 class="text-2xl font-bold text-gray-900">Create your account</h1>
-                <p class="text-gray-500 text-sm mt-1">Start finding condo buyers in Metro Manila</p>
+                <p class="text-gray-500 text-sm mt-1">Start finding condo buyers in Metro Manila & Cebu</p>
             </div>
 
             <form action="{{ route('register.store') }}" method="POST" class="bg-white rounded-xl border border-gray-200 p-6 space-y-4">

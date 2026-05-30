@@ -5,7 +5,7 @@
         <div class="w-full mx-auto" style="max-width: 24rem">
             <div class="text-center mb-8">
                 <h1 class="text-2xl font-bold text-gray-900">Sign in to CondoLense</h1>
-                <p class="text-gray-500 text-sm mt-1">Your AI-powered lead inbox for Metro Manila</p>
+                <p class="text-gray-500 text-sm mt-1">Your AI-powered lead inbox for Metro Manila & Cebu</p>
             </div>
 
             <form action="{{ route('login.store') }}" method="POST" class="bg-white rounded-xl border border-gray-200 p-6 space-y-4">

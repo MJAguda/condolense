@@ -11,8 +11,8 @@
         <nav class="bg-white border-b border-gray-200 px-4 py-3">
             <div class="max-w-7xl mx-auto flex items-center justify-between">
                 <a href="/" class="flex items-center gap-2">
-                    <span class="text-xl font-bold text-indigo-700">CondoLense</span>
-                    <span class="text-xs text-gray-400 hidden sm:inline">AI Lead Finder for Metro Manila</span>
+                    <img src="/logos/condolense_logo.png" alt="CondoLense" style="height: 2.25rem; width: auto;">
+                    <span class="text-xs text-gray-400 hidden sm:inline">AI Lead Finder for Metro Manila & Cebu</span>
                 </a>
                 <div class="flex items-center gap-4 text-sm">
                     @auth
@@ -87,5 +87,9 @@
         </main>
 
         @livewireScripts
+
+        <footer class="mt-8 py-4 border-t border-gray-100 text-center text-xs text-gray-400">
+            <a href="{{ route('privacy') }}" class="hover:underline hover:text-gray-600">Privacy Policy</a>
+        </footer>
     </body>
 </html>
