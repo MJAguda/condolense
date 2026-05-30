@@ -16,94 +16,91 @@ class PullFacebookPostsAction
     ) {}
 
     /**
-     * @return array{pulled: int, skipped: int, classified: int, failed: int, quota_exceeded: bool}
+     * @return array{pulled: int, classified: int, failed: int, quota_exceeded: bool}
      */
     public function execute(bool $classifyImmediately = true): array
     {
         $pulled = 0;
-        $skipped = 0;
         $classified = 0;
         $failed = 0;
         $quotaExceeded = false;
 
-        User::whereNotNull('facebook_page_id')
+        // Group agents by page so each page is fetched from the Graph API exactly once,
+        // even when multiple agents share the same Facebook page.
+        $agentsByPage = User::whereNotNull('facebook_page_id')
             ->whereNotNull('facebook_page_access_token')
-            ->chunkById(50, function ($agents) use (&$pulled, &$skipped, &$classified, &$failed, &$quotaExceeded, $classifyImmediately): bool {
-                foreach ($agents as $agent) {
-                    $pagePosts = $this->facebook->getPagePosts(
-                        $agent->facebook_page_id,
-                        $agent->facebook_page_access_token,
-                    );
+            ->get()
+            ->groupBy('facebook_page_id');
 
-                    foreach ($pagePosts as $pagePost) {
-                        $comments = $this->facebook->getPostComments(
-                            $pagePost['id'],
-                            $agent->facebook_page_access_token,
-                        );
+        foreach ($agentsByPage as $pageId => $agents) {
+            if ($quotaExceeded) {
+                break;
+            }
 
-                        foreach ($comments as $comment) {
-                            if (strlen(trim($comment['content'])) < 30) {
-                                continue;
-                            }
+            $primaryAgent = $agents->first();
 
-                            $sourceId = "facebook_comment_{$comment['id']}";
+            $pagePosts = $this->facebook->getPagePosts(
+                $pageId,
+                $primaryAgent->facebook_page_access_token,
+            );
 
-                            $existingPost = Post::where('source_id', $sourceId)->first();
+            foreach ($pagePosts as $pagePost) {
+                $comments = $this->facebook->getPostComments(
+                    $pagePost['id'],
+                    $primaryAgent->facebook_page_access_token,
+                );
 
-                            if ($existingPost) {
-                                if ($classifyImmediately && ! $quotaExceeded && $existingPost->ai_signal === 'unclassified') {
-                                    try {
-                                        $this->classify->execute($existingPost);
-                                        $classified++;
-                                        usleep(2_500_000);
-                                    } catch (GroqRateLimitException) {
-                                        $quotaExceeded = true;
+                foreach ($comments as $comment) {
+                    if (strlen(trim($comment['content'])) < 30) {
+                        continue;
+                    }
 
-                                        return false;
-                                    } catch (\Throwable) {
-                                        $failed++;
-                                    }
-                                } else {
-                                    $skipped++;
-                                }
+                    $sourceId = "facebook_comment_{$comment['id']}";
 
-                                continue;
-                            }
+                    // Create or update one Post record per agent sharing this page.
+                    foreach ($agents as $agent) {
+                        if ($quotaExceeded) {
+                            break 3;
+                        }
 
-                            $post = Post::create([
-                                'user_id' => $agent->id,
+                        $post = Post::updateOrCreate(
+                            ['source_id' => $sourceId, 'user_id' => $agent->id],
+                            [
                                 'source' => 'facebook',
-                                'source_id' => $sourceId,
                                 'source_url' => $comment['permalink_url'] ?? null,
                                 'facebook_sender_id' => $comment['author_id'] ?? null,
                                 'author_name' => $comment['author_name'],
                                 'content' => $comment['content'],
                                 'posted_at' => Carbon::createFromTimestamp($comment['posted_at']),
-                            ]);
+                            ]
+                        );
 
+                        $isNew = $post->wasRecentlyCreated;
+
+                        if ($isNew) {
                             $pulled++;
+                        }
 
-                            if ($classifyImmediately && ! $quotaExceeded) {
-                                try {
-                                    $this->classify->execute($post);
-                                    $classified++;
-                                    // Stay under Groq free tier: 30 RPM → 1 req per 2.5s
-                                    usleep(2_500_000);
-                                } catch (GroqRateLimitException) {
-                                    $quotaExceeded = true;
+                        $shouldClassify = $classifyImmediately && ! $quotaExceeded
+                            && ($isNew || $post->ai_signal === 'unclassified');
 
-                                    return false;
-                                } catch (\Throwable) {
-                                    $failed++;
-                                }
+                        if ($shouldClassify) {
+                            try {
+                                $this->classify->execute($post);
+                                $classified++;
+                                // Stay under Groq free tier: 30 RPM → 1 req per 2.5s
+                                usleep(2_500_000);
+                            } catch (GroqRateLimitException) {
+                                $quotaExceeded = true;
+                            } catch (\Throwable) {
+                                $failed++;
                             }
                         }
                     }
                 }
+            }
+        }
 
-                return true;
-            });
-
-        return [...compact('pulled', 'skipped', 'classified', 'failed'), 'quota_exceeded' => $quotaExceeded];
+        return [...compact('pulled', 'classified', 'failed'), 'quota_exceeded' => $quotaExceeded];
     }
 }

@@ -82,7 +82,6 @@ class PullFacebookPostsActionTest extends TestCase
         $result = $this->action()->execute(classifyImmediately: false);
 
         $this->assertSame(1, $result['pulled']);
-        $this->assertSame(0, $result['skipped']);
 
         $post = Post::first();
         $this->assertNotNull($post);
@@ -107,13 +106,14 @@ class PullFacebookPostsActionTest extends TestCase
         $this->assertDatabaseCount('posts', 0);
     }
 
-    public function test_skips_duplicate_comments_by_source_id(): void
+    public function test_updates_existing_post_for_same_agent_without_creating_duplicate(): void
     {
         $agent = $this->agentWithPage();
 
         Post::factory()->create([
             'user_id' => $agent->id,
             'source_id' => 'facebook_comment_comment_1',
+            'author_name' => 'Old Name',
         ]);
 
         $this->fakeGraphApi(
@@ -124,8 +124,48 @@ class PullFacebookPostsActionTest extends TestCase
         $result = $this->action()->execute(classifyImmediately: false);
 
         $this->assertSame(0, $result['pulled']);
-        $this->assertSame(1, $result['skipped']);
         $this->assertDatabaseCount('posts', 1);
+        $this->assertSame('Juan dela Cruz', Post::first()->author_name);
+    }
+
+    public function test_creates_separate_posts_per_agent_when_sharing_the_same_page(): void
+    {
+        $agentA = $this->agentWithPage(['facebook_page_id' => 'shared_page']);
+        $agentB = $this->agentWithPage(['facebook_page_id' => 'shared_page', 'facebook_page_access_token' => 'token-b']);
+
+        $this->fakeGraphApi(
+            posts: [$this->pagePost()],
+            comments: [$this->comment()],
+        );
+
+        $result = $this->action()->execute(classifyImmediately: false);
+
+        // 2 posts pulled — one per agent
+        $this->assertSame(2, $result['pulled']);
+        $this->assertDatabaseCount('posts', 2);
+
+        $sourceIds = Post::pluck('source_id')->unique();
+        $this->assertCount(1, $sourceIds); // same Facebook comment
+
+        $userIds = Post::pluck('user_id')->sort()->values()->all();
+        $this->assertSame([$agentA->id, $agentB->id], $userIds);
+    }
+
+    public function test_fetches_page_once_when_multiple_agents_share_it(): void
+    {
+        $this->agentWithPage(['facebook_page_id' => 'shared_page']);
+        $this->agentWithPage(['facebook_page_id' => 'shared_page', 'facebook_page_access_token' => 'token-b']);
+
+        Http::preventStrayRequests();
+        Http::fake([
+            'https://graph.facebook.com/v20.0/*/posts*' => Http::response($this->pagePostsResponse([$this->pagePost()]), 200),
+            'https://graph.facebook.com/v20.0/*/comments*' => Http::response($this->commentsResponse([$this->comment()]), 200),
+        ]);
+
+        $this->action()->execute(classifyImmediately: false);
+
+        // posts endpoint called once, comments endpoint called once — not twice per agent
+        Http::assertSentCount(2);
     }
 
     public function test_skips_agents_without_facebook_page_token(): void
@@ -214,11 +254,10 @@ class PullFacebookPostsActionTest extends TestCase
         $result = $action->execute(classifyImmediately: true);
 
         $this->assertSame(0, $result['pulled']);
-        $this->assertSame(0, $result['skipped']);
         $this->assertSame(1, $result['classified']);
     }
 
-    public function test_skips_existing_already_classified_post_even_when_classify_immediately_is_true(): void
+    public function test_does_not_reclassify_already_classified_post(): void
     {
         $agent = $this->agentWithPage();
 
@@ -240,7 +279,6 @@ class PullFacebookPostsActionTest extends TestCase
         $result = $action->execute(classifyImmediately: true);
 
         $this->assertSame(0, $result['pulled']);
-        $this->assertSame(1, $result['skipped']);
         $this->assertSame(0, $result['classified']);
     }
 }
