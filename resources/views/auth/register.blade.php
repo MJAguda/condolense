@@ -68,6 +68,10 @@
                 Already have an account?
                 <a href="{{ route('login') }}" class="text-indigo-600 hover:text-indigo-800 font-medium">Sign in</a>
             </p>
+
+            <p class="text-center text-xs text-gray-400 mt-3">
+                <a href="{{ route('privacy') }}" class="hover:underline">Privacy Policy</a>
+            </p>
         </div>
     </div>
 </x-layouts.app>

@@ -88,5 +88,9 @@
         </main>
 
         @livewireScripts
+
+        <footer class="mt-8 py-4 border-t border-gray-100 text-center text-xs text-gray-400">
+            <a href="{{ route('privacy') }}" class="hover:underline hover:text-gray-600">Privacy Policy</a>
+        </footer>
     </body>
 </html>
