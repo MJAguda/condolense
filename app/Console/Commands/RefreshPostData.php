@@ -43,8 +43,8 @@ class RefreshPostData extends Command
         $this->info('--- Facebook ---');
         $facebookResult = $facebook->execute($classifyImmediately);
         $this->table(
-            ['Pulled', 'Skipped (duplicates)', 'Classified', 'Classification failed'],
-            [[$facebookResult['pulled'], $facebookResult['skipped'], $facebookResult['classified'], $facebookResult['failed']]]
+            ['Pulled', 'Classified', 'Classification failed'],
+            [[$facebookResult['pulled'], $facebookResult['classified'], $facebookResult['failed']]]
         );
 
         $totalPulled = $redditResult['pulled'] + $telegramResult['pulled'] + $facebookResult['pulled'];
