@@ -29,3 +29,5 @@ AGENTS.md
 .mcp.json
 boost.json
 /.claude
+
+graphify-out/
