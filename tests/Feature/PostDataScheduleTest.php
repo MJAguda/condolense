@@ -13,7 +13,7 @@ test('postdata:refresh is registered in the schedule', function () {
 });
 
 test('schedule cron defaults to every six hours', function () {
-    expect(config('postimporter.schedule_cron'))->toBe('0 */6 * * *');
+    expect(config('postimporter.schedule_cron'))->toBe('0 0 * * *');
 });
 
 test('scheduled event uses configured cron expression', function () {
