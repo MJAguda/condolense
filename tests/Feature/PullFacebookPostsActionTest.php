@@ -90,12 +90,7 @@ test('creates separate posts per agent when sharing the same page', function () 
 test('fetches page once when multiple agents share it', function () {
     ($this->agentWithPage)(['facebook_page_id' => 'shared_page']);
     ($this->agentWithPage)(['facebook_page_id' => 'shared_page', 'facebook_page_access_token' => 'token-b']);
-
-    Http::preventStrayRequests();
-    Http::fake([
-        'https://graph.facebook.com/v20.0/*/posts*' => Http::response(['data' => [($this->pagePost)()]], 200),
-        'https://graph.facebook.com/v20.0/*/comments*' => Http::response(['data' => [($this->comment)()]], 200),
-    ]);
+    ($this->fakeGraphApi)(posts: [($this->pagePost)()], comments: [($this->comment)()]);
 
     ($this->action)()->execute(classifyImmediately: false);
 

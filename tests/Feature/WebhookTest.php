@@ -104,10 +104,6 @@ test('message from sender with linked unit sends ai reply', function () {
 
 test('duplicate message id is skipped', function () {
     Http::preventStrayRequests();
-    Http::fake([
-        'graph.facebook.com/*/messages' => Http::response(['recipient_id' => '111'], 200),
-        'graph.facebook.com/*' => Http::response(['name' => 'Test User'], 200),
-    ]);
 
     $agent = User::factory()->create([
         'facebook_page_id' => 'page_003',
