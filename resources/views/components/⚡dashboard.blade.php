@@ -60,7 +60,8 @@ new class extends Component
             <p class="text-gray-500 mt-0.5 text-sm">Your pipeline health and inventory at a glance.</p>
         </div>
         <a href="{{ route('leads') }}"
-           class="inline-flex items-center gap-2 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium px-4 py-2 rounded-lg transition">
+           class="inline-flex items-center gap-2 text-white text-sm font-medium px-4 py-2 rounded-lg transition"
+           style="background:#2563eb;">
             <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M14.857 17.082a23.848 23.848 0 0 0 5.454-1.31A8.967 8.967 0 0 1 18 9.75V9A6 6 0 0 0 6 9v.75a8.967 8.967 0 0 1-2.312 6.022c1.733.64 3.56 1.085 5.455 1.31m5.714 0a24.255 24.255 0 0 1-5.714 0m5.714 0a3 3 0 1 1-5.715 0" />
             </svg>
@@ -72,14 +73,14 @@ new class extends Component
     <div style="display:grid; grid-template-columns:repeat(4,1fr); gap:1rem;" class="mb-6">
 
         {{-- Buyer Leads --}}
-        <div style="background:linear-gradient(135deg,#4f46e5 0%,#6366f1 100%); border-radius:0.75rem; padding:1.25rem; color:white;">
+        <div style="background:linear-gradient(135deg,#152236 0%,#1e3a5f 100%); border-radius:0.75rem; padding:1.25rem; color:white;">
             <div style="display:flex; justify-content:space-between; align-items:flex-start;">
                 <div>
-                    <p style="font-size:0.7rem; font-weight:600; letter-spacing:0.05em; text-transform:uppercase; opacity:0.8; margin-bottom:0.25rem;">Buyer Leads</p>
+                    <p style="font-size:0.7rem; font-weight:600; letter-spacing:0.05em; text-transform:uppercase; opacity:0.7; margin-bottom:0.25rem;">Buyer Leads</p>
                     <p style="font-size:2.25rem; font-weight:800; line-height:1;">{{ $this->postStats['total_buyer'] }}</p>
-                    <p style="font-size:0.75rem; opacity:0.75; margin-top:0.25rem;">{{ $this->postStats['buyer_last_7d'] }} this week</p>
+                    <p style="font-size:0.75rem; opacity:0.6; margin-top:0.25rem;">{{ $this->postStats['buyer_last_7d'] }} this week</p>
                 </div>
-                <div style="background:rgba(255,255,255,0.2); border-radius:0.625rem; padding:0.5rem;">
+                <div style="background:rgba(255,255,255,0.12); border-radius:0.625rem; padding:0.5rem;">
                     <svg width="22" height="22" fill="none" viewBox="0 0 24 24" stroke="white" stroke-width="1.8">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M15 19.128a9.38 9.38 0 0 0 2.625.372 9.337 9.337 0 0 0 4.121-.952 4.125 4.125 0 0 0-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128v.106A12.318 12.318 0 0 1 8.624 21c-2.331 0-4.512-.645-6.374-1.766l-.001-.109a6.375 6.375 0 0 1 11.964-3.07M12 6.375a3.375 3.375 0 1 1-6.75 0 3.375 3.375 0 0 1 6.75 0Zm8.25 2.25a2.625 2.625 0 1 1-5.25 0 2.625 2.625 0 0 1 5.25 0Z" />
                     </svg>
@@ -89,14 +90,14 @@ new class extends Component
 
         {{-- Unread --}}
         @php $hasUnread = $this->postStats['unread_buyer'] > 0; @endphp
-        <div style="background:{{ $hasUnread ? 'linear-gradient(135deg,#dc2626 0%,#ef4444 100%)' : 'linear-gradient(135deg,#f8fafc 0%,#f1f5f9 100%)' }}; border-radius:0.75rem; padding:1.25rem; color:{{ $hasUnread ? 'white' : '#64748b' }}; border:1px solid {{ $hasUnread ? 'transparent' : '#e2e8f0' }};">
+        <div style="background:{{ $hasUnread ? 'linear-gradient(135deg,#1e3a5f 0%,#2563eb 100%)' : '#ffffff' }}; border-radius:0.75rem; padding:1.25rem; color:{{ $hasUnread ? 'white' : '#64748b' }}; border:1px solid {{ $hasUnread ? 'transparent' : '#e2e8f0' }};">
             <div style="display:flex; justify-content:space-between; align-items:flex-start;">
                 <div>
-                    <p style="font-size:0.7rem; font-weight:600; letter-spacing:0.05em; text-transform:uppercase; opacity:{{ $hasUnread ? '0.8' : '0.7' }}; margin-bottom:0.25rem;">Unread</p>
-                    <p style="font-size:2.25rem; font-weight:800; line-height:1; color:{{ $hasUnread ? 'white' : '#1e293b' }};">{{ $this->postStats['unread_buyer'] }}</p>
-                    <p style="font-size:0.75rem; opacity:0.65; margin-top:0.25rem;">unread leads</p>
+                    <p style="font-size:0.7rem; font-weight:600; letter-spacing:0.05em; text-transform:uppercase; opacity:{{ $hasUnread ? '0.7' : '0.7' }}; margin-bottom:0.25rem;">Unread</p>
+                    <p style="font-size:2.25rem; font-weight:800; line-height:1; color:{{ $hasUnread ? 'white' : '#152236' }};">{{ $this->postStats['unread_buyer'] }}</p>
+                    <p style="font-size:0.75rem; opacity:0.6; margin-top:0.25rem;">unread leads</p>
                 </div>
-                <div style="background:{{ $hasUnread ? 'rgba(255,255,255,0.2)' : '#e2e8f0' }}; border-radius:0.625rem; padding:0.5rem;">
+                <div style="background:{{ $hasUnread ? 'rgba(255,255,255,0.12)' : '#eef2f7' }}; border-radius:0.625rem; padding:0.5rem;">
                     <svg width="22" height="22" fill="none" viewBox="0 0 24 24" stroke="{{ $hasUnread ? 'white' : '#94a3b8' }}" stroke-width="1.8">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M21.75 9v.906a2.25 2.25 0 0 1-1.183 1.981l-6.478 3.488M2.25 9v.906a2.25 2.25 0 0 0 1.183 1.981l6.478 3.488m8.839 2.51-4.66-2.51m0 0-1.023-.55a2.25 2.25 0 0 0-2.134 0l-1.022.55m0 0-4.661 2.51m16.5 1.615a2.25 2.25 0 0 1-2.25 2.25h-15a2.25 2.25 0 0 1-2.25-2.25V8.844a2.25 2.25 0 0 1 1.183-1.981l7.5-4.04a2.25 2.25 0 0 1 2.134 0l7.5 4.04a2.25 2.25 0 0 1 1.183 1.98V19.5Z" />
                     </svg>
@@ -105,14 +106,14 @@ new class extends Component
         </div>
 
         {{-- Outreach Drafts --}}
-        <div style="background:linear-gradient(135deg,#7c3aed 0%,#8b5cf6 100%); border-radius:0.75rem; padding:1.25rem; color:white;">
+        <div style="background:linear-gradient(135deg,#1d4ed8 0%,#3b82f6 100%); border-radius:0.75rem; padding:1.25rem; color:white;">
             <div style="display:flex; justify-content:space-between; align-items:flex-start;">
                 <div>
-                    <p style="font-size:0.7rem; font-weight:600; letter-spacing:0.05em; text-transform:uppercase; opacity:0.8; margin-bottom:0.25rem;">Outreach Drafts</p>
+                    <p style="font-size:0.7rem; font-weight:600; letter-spacing:0.05em; text-transform:uppercase; opacity:0.7; margin-bottom:0.25rem;">Outreach Drafts</p>
                     <p style="font-size:2.25rem; font-weight:800; line-height:1;">{{ $this->leadStats['drafts_last_7d'] }}</p>
-                    <p style="font-size:0.75rem; opacity:0.75; margin-top:0.25rem;">last 7 days</p>
+                    <p style="font-size:0.75rem; opacity:0.6; margin-top:0.25rem;">last 7 days</p>
                 </div>
-                <div style="background:rgba(255,255,255,0.2); border-radius:0.625rem; padding:0.5rem;">
+                <div style="background:rgba(255,255,255,0.12); border-radius:0.625rem; padding:0.5rem;">
                     <svg width="22" height="22" fill="none" viewBox="0 0 24 24" stroke="white" stroke-width="1.8">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M7.5 8.25h9m-9 3H12m-9.75 1.51c0 1.6 1.123 2.994 2.707 3.227 1.129.166 2.27.293 3.423.379.35.026.67.21.865.501L12 21l2.755-4.133a1.14 1.14 0 0 1 .865-.501 48.172 48.172 0 0 0 3.423-.379c1.584-.233 2.707-1.626 2.707-3.228V6.741c0-1.602-1.123-2.995-2.707-3.228A48.394 48.394 0 0 0 12 3c-2.392 0-4.744.175-7.043.513C3.373 3.746 2.25 5.14 2.25 6.741v6.018Z" />
                     </svg>
@@ -121,14 +122,14 @@ new class extends Component
         </div>
 
         {{-- Units --}}
-        <div style="background:linear-gradient(135deg,#059669 0%,#10b981 100%); border-radius:0.75rem; padding:1.25rem; color:white;">
+        <div style="background:linear-gradient(135deg,#0e4f8a 0%,#0ea5e9 100%); border-radius:0.75rem; padding:1.25rem; color:white;">
             <div style="display:flex; justify-content:space-between; align-items:flex-start;">
                 <div>
-                    <p style="font-size:0.7rem; font-weight:600; letter-spacing:0.05em; text-transform:uppercase; opacity:0.8; margin-bottom:0.25rem;">Units</p>
+                    <p style="font-size:0.7rem; font-weight:600; letter-spacing:0.05em; text-transform:uppercase; opacity:0.7; margin-bottom:0.25rem;">Units</p>
                     <p style="font-size:2.25rem; font-weight:800; line-height:1;">{{ $this->unitStats['total'] }}</p>
-                    <p style="font-size:0.75rem; opacity:0.75; margin-top:0.25rem;">{{ $this->unitStats['by_status']['available'] ?? 0 }} available</p>
+                    <p style="font-size:0.75rem; opacity:0.6; margin-top:0.25rem;">{{ $this->unitStats['by_status']['available'] ?? 0 }} available</p>
                 </div>
-                <div style="background:rgba(255,255,255,0.2); border-radius:0.625rem; padding:0.5rem;">
+                <div style="background:rgba(255,255,255,0.12); border-radius:0.625rem; padding:0.5rem;">
                     <svg width="22" height="22" fill="none" viewBox="0 0 24 24" stroke="white" stroke-width="1.8">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 21h19.5m-18-18v18m10.5-18v18m6-13.5V21M6.75 6.75h.75m-.75 3h.75m-.75 3h.75m3-6h.75m-.75 3h.75m-.75 3h.75M6.75 21v-3.375c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21M3 3h12m-.75 4.5H21m-3.75 3.75h.008v.008h-.008v-.008Zm0 3h.008v.008h-.008v-.008Zm0 3h.008v.008h-.008v-.008Z" />
                     </svg>
