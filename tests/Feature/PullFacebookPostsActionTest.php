@@ -1,284 +1,171 @@
 <?php
 
-namespace Tests\Feature;
-
 use App\Actions\ClassifyPostAction;
 use App\Actions\PullFacebookPostsAction;
 use App\Models\Post;
 use App\Models\User;
 use App\Services\FacebookService;
-use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 use Illuminate\Support\Facades\Http;
-use Tests\TestCase;
 
-class PullFacebookPostsActionTest extends TestCase
-{
-    use LazilyRefreshDatabase;
-
-    private function pagePostsResponse(array $posts = []): array
-    {
-        return ['data' => $posts];
-    }
-
-    private function commentsResponse(array $comments = []): array
-    {
-        return ['data' => $comments];
-    }
-
-    private function pagePost(string $id = 'post_1'): array
-    {
-        return [
-            'id' => "123_{$id}",
-            'message' => 'New condo units available at BGC Tower.',
-            'created_time' => '2026-05-28T08:00:00+0000',
-            'permalink_url' => "https://www.facebook.com/permalink/{$id}",
-        ];
-    }
-
-    private function comment(string $id = 'comment_1', string $message = 'Hi, I am looking to buy a 1BR condo in BGC. Budget is around 6M PHP.'): array
-    {
-        return [
-            'id' => $id,
-            'message' => $message,
-            'from' => ['id' => 'user_99', 'name' => 'Juan dela Cruz'],
-            'created_time' => '2026-05-28T09:00:00+0000',
-        ];
-    }
-
-    private function agentWithPage(array $overrides = []): User
-    {
-        return User::factory()->create(array_merge([
-            'facebook_page_id' => 'page_123',
-            'facebook_page_access_token' => 'fake-page-token',
-        ], $overrides));
-    }
-
-    private function fakeGraphApi(array $posts = [], array $comments = []): void
-    {
+beforeEach(function () {
+    $this->pagePost = fn (string $id = 'post_1') => [
+        'id' => "123_{$id}",
+        'message' => 'New condo units available at BGC Tower.',
+        'created_time' => '2026-05-28T08:00:00+0000',
+        'permalink_url' => "https://www.facebook.com/permalink/{$id}",
+    ];
+    $this->comment = fn (string $id = 'comment_1', string $message = 'Hi, I am looking to buy a 1BR condo in BGC. Budget is around 6M PHP.') => [
+        'id' => $id,
+        'message' => $message,
+        'from' => ['id' => 'user_99', 'name' => 'Juan dela Cruz'],
+        'created_time' => '2026-05-28T09:00:00+0000',
+    ];
+    $this->agentWithPage = fn (array $overrides = []) => User::factory()->create(array_merge([
+        'facebook_page_id' => 'page_123',
+        'facebook_page_access_token' => 'fake-page-token',
+    ], $overrides));
+    $this->fakeGraphApi = function (array $posts = [], array $comments = []) {
         Http::preventStrayRequests();
         Http::fake([
-            'https://graph.facebook.com/v20.0/*/posts*' => Http::response($this->pagePostsResponse($posts), 200),
-            'https://graph.facebook.com/v20.0/*/comments*' => Http::response($this->commentsResponse($comments), 200),
+            'https://graph.facebook.com/v20.0/*/posts*' => Http::response(['data' => $posts], 200),
+            'https://graph.facebook.com/v20.0/*/comments*' => Http::response(['data' => $comments], 200),
         ]);
-    }
+    };
+    $this->action = fn () => new PullFacebookPostsAction(
+        app(FacebookService::class),
+        tap($this->createMock(ClassifyPostAction::class), fn ($m) => $m->method('execute')->willReturnArgument(0)),
+    );
+});
 
-    private function action(): PullFacebookPostsAction
-    {
-        $classify = $this->createMock(ClassifyPostAction::class);
-        $classify->method('execute')->willReturnArgument(0);
+test('pulls comments and creates posts with agent user id', function () {
+    $agent = ($this->agentWithPage)();
+    ($this->fakeGraphApi)(posts: [($this->pagePost)()], comments: [($this->comment)()]);
 
-        return new PullFacebookPostsAction(app(FacebookService::class), $classify);
-    }
+    $result = ($this->action)()->execute(classifyImmediately: false);
 
-    public function test_pulls_comments_and_creates_posts_with_agent_user_id(): void
-    {
-        $agent = $this->agentWithPage();
+    expect($result['pulled'])->toBe(1);
+    $post = Post::first();
+    expect($post)->not->toBeNull();
+    expect($post->user_id)->toBe($agent->id);
+    expect($post->source)->toBe('facebook');
+    expect($post->source_id)->toBe('facebook_comment_comment_1');
+    expect($post->author_name)->toBe('Juan dela Cruz');
+});
 
-        $this->fakeGraphApi(
-            posts: [$this->pagePost()],
-            comments: [$this->comment()],
-        );
+test('skips comments under 30 characters', function () {
+    ($this->agentWithPage)();
+    ($this->fakeGraphApi)(posts: [($this->pagePost)()], comments: [($this->comment)('c1', 'Too short.')]);
 
-        $result = $this->action()->execute(classifyImmediately: false);
+    $result = ($this->action)()->execute(classifyImmediately: false);
 
-        $this->assertSame(1, $result['pulled']);
+    expect($result['pulled'])->toBe(0);
+    $this->assertDatabaseCount('posts', 0);
+});
 
-        $post = Post::first();
-        $this->assertNotNull($post);
-        $this->assertSame($agent->id, $post->user_id);
-        $this->assertSame('facebook', $post->source);
-        $this->assertSame('facebook_comment_comment_1', $post->source_id);
-        $this->assertSame('Juan dela Cruz', $post->author_name);
-    }
+test('updates existing post for same agent without creating duplicate', function () {
+    $agent = ($this->agentWithPage)();
+    Post::factory()->create(['user_id' => $agent->id, 'source_id' => 'facebook_comment_comment_1', 'author_name' => 'Old Name']);
+    ($this->fakeGraphApi)(posts: [($this->pagePost)()], comments: [($this->comment)()]);
 
-    public function test_skips_comments_under_30_characters(): void
-    {
-        $this->agentWithPage();
+    $result = ($this->action)()->execute(classifyImmediately: false);
 
-        $this->fakeGraphApi(
-            posts: [$this->pagePost()],
-            comments: [$this->comment('c1', 'Too short.')],
-        );
+    expect($result['pulled'])->toBe(0);
+    $this->assertDatabaseCount('posts', 1);
+    expect(Post::first()->author_name)->toBe('Juan dela Cruz');
+});
 
-        $result = $this->action()->execute(classifyImmediately: false);
+test('creates separate posts per agent when sharing the same page', function () {
+    $agentA = ($this->agentWithPage)(['facebook_page_id' => 'shared_page']);
+    $agentB = ($this->agentWithPage)(['facebook_page_id' => 'shared_page', 'facebook_page_access_token' => 'token-b']);
+    ($this->fakeGraphApi)(posts: [($this->pagePost)()], comments: [($this->comment)()]);
 
-        $this->assertSame(0, $result['pulled']);
-        $this->assertDatabaseCount('posts', 0);
-    }
+    $result = ($this->action)()->execute(classifyImmediately: false);
 
-    public function test_updates_existing_post_for_same_agent_without_creating_duplicate(): void
-    {
-        $agent = $this->agentWithPage();
+    expect($result['pulled'])->toBe(2);
+    $this->assertDatabaseCount('posts', 2);
+    expect(Post::pluck('source_id')->unique())->toHaveCount(1);
+    expect(Post::pluck('user_id')->sort()->values()->all())->toBe([$agentA->id, $agentB->id]);
+});
 
-        Post::factory()->create([
-            'user_id' => $agent->id,
-            'source_id' => 'facebook_comment_comment_1',
-            'author_name' => 'Old Name',
-        ]);
+test('fetches page once when multiple agents share it', function () {
+    ($this->agentWithPage)(['facebook_page_id' => 'shared_page']);
+    ($this->agentWithPage)(['facebook_page_id' => 'shared_page', 'facebook_page_access_token' => 'token-b']);
 
-        $this->fakeGraphApi(
-            posts: [$this->pagePost()],
-            comments: [$this->comment()],
-        );
+    Http::preventStrayRequests();
+    Http::fake([
+        'https://graph.facebook.com/v20.0/*/posts*' => Http::response(['data' => [($this->pagePost)()]], 200),
+        'https://graph.facebook.com/v20.0/*/comments*' => Http::response(['data' => [($this->comment)()]], 200),
+    ]);
 
-        $result = $this->action()->execute(classifyImmediately: false);
+    ($this->action)()->execute(classifyImmediately: false);
 
-        $this->assertSame(0, $result['pulled']);
-        $this->assertDatabaseCount('posts', 1);
-        $this->assertSame('Juan dela Cruz', Post::first()->author_name);
-    }
+    Http::assertSentCount(2);
+});
 
-    public function test_creates_separate_posts_per_agent_when_sharing_the_same_page(): void
-    {
-        $agentA = $this->agentWithPage(['facebook_page_id' => 'shared_page']);
-        $agentB = $this->agentWithPage(['facebook_page_id' => 'shared_page', 'facebook_page_access_token' => 'token-b']);
+test('skips agents without facebook page token', function () {
+    User::factory()->create(['facebook_page_id' => null, 'facebook_page_access_token' => null]);
+    Http::preventStrayRequests();
 
-        $this->fakeGraphApi(
-            posts: [$this->pagePost()],
-            comments: [$this->comment()],
-        );
+    $result = ($this->action)()->execute(classifyImmediately: false);
 
-        $result = $this->action()->execute(classifyImmediately: false);
+    expect($result['pulled'])->toBe(0);
+    $this->assertDatabaseCount('posts', 0);
+});
 
-        // 2 posts pulled — one per agent
-        $this->assertSame(2, $result['pulled']);
-        $this->assertDatabaseCount('posts', 2);
+test('skips agents with page id but no token', function () {
+    User::factory()->create(['facebook_page_id' => 'page_123', 'facebook_page_access_token' => null]);
+    Http::preventStrayRequests();
 
-        $sourceIds = Post::pluck('source_id')->unique();
-        $this->assertCount(1, $sourceIds); // same Facebook comment
+    expect(($this->action)()->execute(classifyImmediately: false)['pulled'])->toBe(0);
+});
 
-        $userIds = Post::pluck('user_id')->sort()->values()->all();
-        $this->assertSame([$agentA->id, $agentB->id], $userIds);
-    }
+test('classifies when classify immediately is true', function () {
+    ($this->agentWithPage)();
+    ($this->fakeGraphApi)(posts: [($this->pagePost)()], comments: [($this->comment)()]);
 
-    public function test_fetches_page_once_when_multiple_agents_share_it(): void
-    {
-        $this->agentWithPage(['facebook_page_id' => 'shared_page']);
-        $this->agentWithPage(['facebook_page_id' => 'shared_page', 'facebook_page_access_token' => 'token-b']);
+    $classify = $this->createMock(ClassifyPostAction::class);
+    $classify->expects($this->once())->method('execute')->willReturnArgument(0);
 
-        Http::preventStrayRequests();
-        Http::fake([
-            'https://graph.facebook.com/v20.0/*/posts*' => Http::response($this->pagePostsResponse([$this->pagePost()]), 200),
-            'https://graph.facebook.com/v20.0/*/comments*' => Http::response($this->commentsResponse([$this->comment()]), 200),
-        ]);
+    (new PullFacebookPostsAction(app(FacebookService::class), $classify))->execute(classifyImmediately: true);
+});
 
-        $this->action()->execute(classifyImmediately: false);
+test('counts classification failures', function () {
+    ($this->agentWithPage)();
+    ($this->fakeGraphApi)(posts: [($this->pagePost)()], comments: [($this->comment)()]);
 
-        // posts endpoint called once, comments endpoint called once — not twice per agent
-        Http::assertSentCount(2);
-    }
+    $classify = $this->createMock(ClassifyPostAction::class);
+    $classify->method('execute')->willThrowException(new RuntimeException('Groq down'));
 
-    public function test_skips_agents_without_facebook_page_token(): void
-    {
-        User::factory()->create([
-            'facebook_page_id' => null,
-            'facebook_page_access_token' => null,
-        ]);
+    $result = (new PullFacebookPostsAction(app(FacebookService::class), $classify))->execute(classifyImmediately: true);
 
-        Http::preventStrayRequests();
+    expect($result['pulled'])->toBe(1);
+    expect($result['failed'])->toBe(1);
+});
 
-        $result = $this->action()->execute(classifyImmediately: false);
+test('reclassifies existing unclassified post when classify immediately is true', function () {
+    $agent = ($this->agentWithPage)();
+    Post::factory()->create(['user_id' => $agent->id, 'source_id' => 'facebook_comment_comment_1', 'ai_signal' => 'unclassified']);
+    ($this->fakeGraphApi)(posts: [($this->pagePost)()], comments: [($this->comment)()]);
 
-        $this->assertSame(0, $result['pulled']);
-        $this->assertDatabaseCount('posts', 0);
-    }
+    $classify = $this->createMock(ClassifyPostAction::class);
+    $classify->expects($this->once())->method('execute')->willReturnArgument(0);
 
-    public function test_skips_agents_with_page_id_but_no_token(): void
-    {
-        User::factory()->create([
-            'facebook_page_id' => 'page_123',
-            'facebook_page_access_token' => null,
-        ]);
+    $result = (new PullFacebookPostsAction(app(FacebookService::class), $classify))->execute(classifyImmediately: true);
 
-        Http::preventStrayRequests();
+    expect($result['pulled'])->toBe(0);
+    expect($result['classified'])->toBe(1);
+});
 
-        $result = $this->action()->execute(classifyImmediately: false);
+test('does not reclassify already classified post', function () {
+    $agent = ($this->agentWithPage)();
+    Post::factory()->create(['user_id' => $agent->id, 'source_id' => 'facebook_comment_comment_1', 'ai_signal' => 'buyer']);
+    ($this->fakeGraphApi)(posts: [($this->pagePost)()], comments: [($this->comment)()]);
 
-        $this->assertSame(0, $result['pulled']);
-    }
+    $classify = $this->createMock(ClassifyPostAction::class);
+    $classify->expects($this->never())->method('execute');
 
-    public function test_classifies_when_classify_immediately_is_true(): void
-    {
-        $this->agentWithPage();
+    $result = (new PullFacebookPostsAction(app(FacebookService::class), $classify))->execute(classifyImmediately: true);
 
-        $this->fakeGraphApi(
-            posts: [$this->pagePost()],
-            comments: [$this->comment()],
-        );
-
-        $classify = $this->createMock(ClassifyPostAction::class);
-        $classify->expects($this->once())->method('execute')->willReturnArgument(0);
-
-        $action = new PullFacebookPostsAction(app(FacebookService::class), $classify);
-        $action->execute(classifyImmediately: true);
-    }
-
-    public function test_counts_classification_failures(): void
-    {
-        $this->agentWithPage();
-
-        $this->fakeGraphApi(
-            posts: [$this->pagePost()],
-            comments: [$this->comment()],
-        );
-
-        $classify = $this->createMock(ClassifyPostAction::class);
-        $classify->method('execute')->willThrowException(new \RuntimeException('Groq down'));
-
-        $action = new PullFacebookPostsAction(app(FacebookService::class), $classify);
-        $result = $action->execute(classifyImmediately: true);
-
-        $this->assertSame(1, $result['pulled']);
-        $this->assertSame(1, $result['failed']);
-    }
-
-    public function test_reclassifies_existing_unclassified_post_when_classify_immediately_is_true(): void
-    {
-        $agent = $this->agentWithPage();
-
-        Post::factory()->create([
-            'user_id' => $agent->id,
-            'source_id' => 'facebook_comment_comment_1',
-            'ai_signal' => 'unclassified',
-        ]);
-
-        $this->fakeGraphApi(
-            posts: [$this->pagePost()],
-            comments: [$this->comment()],
-        );
-
-        $classify = $this->createMock(ClassifyPostAction::class);
-        $classify->expects($this->once())->method('execute')->willReturnArgument(0);
-
-        $action = new PullFacebookPostsAction(app(FacebookService::class), $classify);
-        $result = $action->execute(classifyImmediately: true);
-
-        $this->assertSame(0, $result['pulled']);
-        $this->assertSame(1, $result['classified']);
-    }
-
-    public function test_does_not_reclassify_already_classified_post(): void
-    {
-        $agent = $this->agentWithPage();
-
-        Post::factory()->create([
-            'user_id' => $agent->id,
-            'source_id' => 'facebook_comment_comment_1',
-            'ai_signal' => 'buyer',
-        ]);
-
-        $this->fakeGraphApi(
-            posts: [$this->pagePost()],
-            comments: [$this->comment()],
-        );
-
-        $classify = $this->createMock(ClassifyPostAction::class);
-        $classify->expects($this->never())->method('execute');
-
-        $action = new PullFacebookPostsAction(app(FacebookService::class), $classify);
-        $result = $action->execute(classifyImmediately: true);
-
-        $this->assertSame(0, $result['pulled']);
-        $this->assertSame(0, $result['classified']);
-    }
-}
+    expect($result['pulled'])->toBe(0);
+    expect($result['classified'])->toBe(0);
+});

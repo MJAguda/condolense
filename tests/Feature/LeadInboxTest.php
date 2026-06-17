@@ -1,124 +1,77 @@
 <?php
 
-namespace Tests\Feature;
-
 use App\Models\Lead;
 use App\Models\Post;
 use App\Models\User;
-use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
-use Tests\TestCase;
 
-class LeadInboxTest extends TestCase
-{
-    use LazilyRefreshDatabase;
+beforeEach(function () {
+    $this->user = User::factory()->create();
+});
 
-    private User $user;
+// ── Access ────────────────────────────────────────────────────────────────────
 
-    protected function setUp(): void
-    {
-        parent::setUp();
-        $this->user = User::factory()->create();
-    }
+test('lead inbox requires authentication', fn () => $this->get(route('leads'))->assertRedirect(route('login')));
 
-    // ── Access ────────────────────────────────────────────────────────────────
+test('authenticated user can view lead inbox', fn () => $this->actingAs($this->user)->get(route('leads'))->assertOk()
+);
 
-    public function test_lead_inbox_requires_authentication(): void
-    {
-        $this->get(route('leads'))->assertRedirect(route('login'));
-    }
+// ── Unread count ──────────────────────────────────────────────────────────────
 
-    public function test_authenticated_user_can_view_lead_inbox(): void
-    {
-        $this->actingAs($this->user)
-            ->get(route('leads'))
-            ->assertOk();
-    }
+test('unread count requires authentication', fn () => $this->getJson(route('leads.unread-count'))->assertUnauthorized());
 
-    // ── Unread count ──────────────────────────────────────────────────────────
+test('unread count returns zero when no leads', fn () => $this->actingAs($this->user)->getJson(route('leads.unread-count'))->assertOk()->assertJson(['count' => 0])
+);
 
-    public function test_unread_count_requires_authentication(): void
-    {
-        $this->getJson(route('leads.unread-count'))->assertUnauthorized();
-    }
+test('unread count only counts unread leads for current user', function () {
+    Lead::factory()->unread()->count(3)->create(['user_id' => $this->user->id]);
+    Lead::factory()->read()->count(2)->create(['user_id' => $this->user->id]);
+    Lead::factory()->unread()->count(4)->create();
 
-    public function test_unread_count_returns_zero_when_no_leads(): void
-    {
-        $this->actingAs($this->user)
-            ->getJson(route('leads.unread-count'))
-            ->assertOk()
-            ->assertJson(['count' => 0]);
-    }
+    $this->actingAs($this->user)
+        ->getJson(route('leads.unread-count'))
+        ->assertOk()
+        ->assertJson(['count' => 3]);
+});
 
-    public function test_unread_count_only_counts_unread_leads_for_current_user(): void
-    {
-        Lead::factory()->unread()->count(3)->create(['user_id' => $this->user->id]);
-        Lead::factory()->read()->count(2)->create(['user_id' => $this->user->id]);
-        Lead::factory()->unread()->count(4)->create(); // other user
+// ── Mark as read ──────────────────────────────────────────────────────────────
 
-        $this->actingAs($this->user)
-            ->getJson(route('leads.unread-count'))
-            ->assertOk()
-            ->assertJson(['count' => 3]);
-    }
+test('read endpoint marks lead as read', function () {
+    $lead = Lead::factory()->unread()->create(['user_id' => $this->user->id]);
 
-    // ── Mark as read ──────────────────────────────────────────────────────────
+    $this->actingAs($this->user)
+        ->getJson(route('leads.read', $lead))
+        ->assertOk()
+        ->assertJsonStructure(['count']);
 
-    public function test_read_endpoint_marks_lead_as_read(): void
-    {
-        $lead = Lead::factory()->unread()->create(['user_id' => $this->user->id]);
+    expect($lead->fresh()->read_at)->not->toBeNull();
+});
 
-        $this->actingAs($this->user)
-            ->getJson(route('leads.read', $lead))
-            ->assertOk()
-            ->assertJsonStructure(['count']);
+test('read endpoint returns updated unread count', function () {
+    Lead::factory()->unread()->count(3)->create(['user_id' => $this->user->id]);
+    $lead = Lead::factory()->unread()->create(['user_id' => $this->user->id]);
 
-        $this->assertNotNull($lead->fresh()->read_at);
-    }
+    $this->actingAs($this->user)
+        ->getJson(route('leads.read', $lead))
+        ->assertJson(['count' => 3]);
+});
 
-    public function test_read_endpoint_returns_updated_unread_count(): void
-    {
-        Lead::factory()->unread()->count(3)->create(['user_id' => $this->user->id]);
-        $lead = Lead::factory()->unread()->create(['user_id' => $this->user->id]);
+test('read endpoint requires authentication', fn () => $this->get(route('leads.read', Lead::factory()->create()))->assertRedirect(route('login'))
+);
 
-        $this->actingAs($this->user)
-            ->getJson(route('leads.read', $lead))
-            ->assertJson(['count' => 3]);
-    }
+test('read endpoint rejects another users lead', function () {
+    $lead = Lead::factory()->unread()->create();
 
-    public function test_read_endpoint_requires_authentication(): void
-    {
-        $lead = Lead::factory()->create();
+    $this->actingAs($this->user)->getJson(route('leads.read', $lead))->assertForbidden();
+});
 
-        $this->get(route('leads.read', $lead))->assertRedirect(route('login'));
-    }
+// ── Lead factory states ───────────────────────────────────────────────────────
 
-    public function test_read_endpoint_rejects_another_users_lead(): void
-    {
-        $lead = Lead::factory()->unread()->create(); // different user
+test('buyer posts are created with correct signal', function () {
+    $post = Post::factory()->buyer()->create();
+    expect($post->ai_signal)->toBe('buyer');
+    expect($post->isBuyerSignal())->toBeTrue();
+});
 
-        $this->actingAs($this->user)
-            ->getJson(route('leads.read', $lead))
-            ->assertForbidden();
-    }
+test('unread leads have null read_at', fn () => expect(Lead::factory()->unread()->create()->read_at)->toBeNull());
 
-    // ── Lead factory states ───────────────────────────────────────────────────
-
-    public function test_buyer_posts_are_created_with_correct_signal(): void
-    {
-        $post = Post::factory()->buyer()->create();
-        $this->assertSame('buyer', $post->ai_signal);
-        $this->assertTrue($post->isBuyerSignal());
-    }
-
-    public function test_unread_leads_have_null_read_at(): void
-    {
-        $lead = Lead::factory()->unread()->create();
-        $this->assertNull($lead->read_at);
-    }
-
-    public function test_read_leads_have_non_null_read_at(): void
-    {
-        $lead = Lead::factory()->read()->create();
-        $this->assertNotNull($lead->read_at);
-    }
-}
+test('read leads have non-null read_at', fn () => expect(Lead::factory()->read()->create()->read_at)->not->toBeNull());

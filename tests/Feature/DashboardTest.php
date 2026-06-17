@@ -1,125 +1,83 @@
 <?php
 
-namespace Tests\Feature;
-
 use App\Models\Lead;
 use App\Models\Post;
 use App\Models\Project;
 use App\Models\Unit;
 use App\Models\User;
-use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
-use Tests\TestCase;
 
-class DashboardTest extends TestCase
-{
-    use LazilyRefreshDatabase;
+beforeEach(function () {
+    $this->user = User::factory()->create();
+});
 
-    private User $user;
+// ── Access ────────────────────────────────────────────────────────────────────
 
-    protected function setUp(): void
-    {
-        parent::setUp();
-        $this->user = User::factory()->create();
-    }
+test('dashboard requires authentication', fn () => $this->get(route('dashboard'))->assertRedirect(route('login')));
 
-    // ── Access ────────────────────────────────────────────────────────────────
+test('authenticated user can view dashboard', fn () => $this->actingAs($this->user)->get(route('dashboard'))->assertOk()->assertSee('Dashboard')
+);
 
-    public function test_dashboard_requires_authentication(): void
-    {
-        $this->get(route('dashboard'))->assertRedirect(route('login'));
-    }
+// ── Post stats ────────────────────────────────────────────────────────────────
 
-    public function test_authenticated_user_can_view_dashboard(): void
-    {
-        $this->actingAs($this->user)
-            ->get(route('dashboard'))
-            ->assertOk()
-            ->assertSee('Dashboard');
-    }
+test('buyer post count reflects only own posts', function () {
+    Post::factory()->buyer()->count(3)->create(['user_id' => $this->user->id]);
+    Post::factory()->buyer()->count(5)->create();
 
-    // ── Post stats ────────────────────────────────────────────────────────────
+    $this->actingAs($this->user)->get(route('dashboard'))->assertSeeInOrder(['Buyer Leads', '3']);
+});
 
-    public function test_buyer_post_count_reflects_only_own_posts(): void
-    {
-        Post::factory()->buyer()->count(3)->create(['user_id' => $this->user->id]);
-        Post::factory()->buyer()->count(5)->create(); // other agent
+test('unread count reflects only own unread buyer leads', function () {
+    Lead::factory()->unread()->count(2)->create(['user_id' => $this->user->id]);
+    Lead::factory()->read()->create(['user_id' => $this->user->id]);
+    Lead::factory()->unread()->count(4)->create();
 
-        $this->actingAs($this->user)
-            ->get(route('dashboard'))
-            ->assertSeeInOrder(['Buyer Leads', '3']);
-    }
+    $this->actingAs($this->user)->get(route('dashboard'))->assertSeeInOrder(['Unread', '2']);
+});
 
-    public function test_unread_count_reflects_only_own_unread_buyer_leads(): void
-    {
-        Lead::factory()->unread()->count(2)->create(['user_id' => $this->user->id]);
-        Lead::factory()->read()->create(['user_id' => $this->user->id]);
-        Lead::factory()->unread()->count(4)->create(); // other agent
+test('classification breakdown only counts own posts', function () {
+    Post::factory()->buyer()->count(2)->create(['user_id' => $this->user->id]);
+    Post::factory()->noise()->count(3)->create(['user_id' => $this->user->id]);
+    Post::factory()->buyer()->count(10)->create();
 
-        $this->actingAs($this->user)
-            ->get(route('dashboard'))
-            ->assertSeeInOrder(['Unread', '2']);
-    }
+    $this->actingAs($this->user)->get(route('dashboard'))->assertSee('Buyer')->assertSee('Noise');
+});
 
-    public function test_classification_breakdown_only_counts_own_posts(): void
-    {
-        Post::factory()->buyer()->count(2)->create(['user_id' => $this->user->id]);
-        Post::factory()->noise()->count(3)->create(['user_id' => $this->user->id]);
-        Post::factory()->buyer()->count(10)->create(); // other agent — must not appear
+// ── Lead stats ────────────────────────────────────────────────────────────────
 
-        $this->actingAs($this->user)
-            ->get(route('dashboard'))
-            ->assertSee('Buyer')
-            ->assertSee('Noise');
-    }
+test('lead status breakdown only counts own leads', function () {
+    Lead::factory()->create(['user_id' => $this->user->id, 'status' => 'contacted']);
+    Lead::factory()->count(5)->create(['status' => 'contacted']);
 
-    // ── Lead stats ────────────────────────────────────────────────────────────
+    $this->actingAs($this->user)->get(route('dashboard'))->assertSee('Contacted');
+});
 
-    public function test_lead_status_breakdown_only_counts_own_leads(): void
-    {
-        Lead::factory()->create(['user_id' => $this->user->id, 'status' => 'contacted']);
-        Lead::factory()->count(5)->create(['status' => 'contacted']); // other agent
+// ── Unit stats ────────────────────────────────────────────────────────────────
 
-        $this->actingAs($this->user)
-            ->get(route('dashboard'))
-            ->assertSee('Contacted');
-    }
+test('unit total reflects only own projects', function () {
+    $myProject = Project::factory()->create(['user_id' => $this->user->id]);
+    Unit::factory()->available()->count(3)->create(['project_id' => $myProject->id]);
 
-    // ── Unit stats ────────────────────────────────────────────────────────────
+    $otherProject = Project::factory()->create();
+    Unit::factory()->available()->count(10)->create(['project_id' => $otherProject->id]);
 
-    public function test_unit_total_reflects_only_own_projects(): void
-    {
-        $project = Project::factory()->create(['user_id' => $this->user->id]);
-        Unit::factory()->available()->count(3)->create(['project_id' => $project->id]);
+    $this->actingAs($this->user)->get(route('dashboard'))->assertSee('Units');
+});
 
-        $otherProject = Project::factory()->create(); // other agent
-        Unit::factory()->available()->count(10)->create(['project_id' => $otherProject->id]);
+test('unit status breakdown shows available reserved sold', function () {
+    $project = Project::factory()->create(['user_id' => $this->user->id]);
+    Unit::factory()->available()->count(2)->create(['project_id' => $project->id]);
+    Unit::factory()->reserved()->create(['project_id' => $project->id]);
+    Unit::factory()->sold()->create(['project_id' => $project->id]);
 
-        $this->actingAs($this->user)
-            ->get(route('dashboard'))
-            ->assertSee('Units');
-    }
+    $this->actingAs($this->user)->get(route('dashboard'))
+        ->assertSee('Available')->assertSee('Reserved')->assertSee('Sold');
+});
 
-    public function test_unit_status_breakdown_shows_available_reserved_sold(): void
-    {
-        $project = Project::factory()->create(['user_id' => $this->user->id]);
-        Unit::factory()->available()->count(2)->create(['project_id' => $project->id]);
-        Unit::factory()->reserved()->create(['project_id' => $project->id]);
-        Unit::factory()->sold()->create(['project_id' => $project->id]);
+// ── Post-login redirect ───────────────────────────────────────────────────────
 
-        $this->actingAs($this->user)
-            ->get(route('dashboard'))
-            ->assertSee('Available')
-            ->assertSee('Reserved')
-            ->assertSee('Sold');
-    }
-
-    // ── Post-login redirect ───────────────────────────────────────────────────
-
-    public function test_login_redirects_to_dashboard(): void
-    {
-        $this->post(route('login.store'), [
-            'email' => $this->user->email,
-            'password' => 'password',
-        ])->assertRedirect(route('dashboard'));
-    }
-}
+test('login redirects to dashboard', function () {
+    $this->post(route('login.store'), [
+        'email' => $this->user->email,
+        'password' => 'password',
+    ])->assertRedirect(route('dashboard'));
+});

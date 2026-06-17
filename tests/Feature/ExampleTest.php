@@ -1,22 +1,7 @@
 <?php
 
-namespace Tests\Feature;
-
 use App\Models\User;
-use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
-use Tests\TestCase;
 
-class ExampleTest extends TestCase
-{
-    use LazilyRefreshDatabase;
-
-    /**
-     * A basic test example.
-     */
-    public function test_the_application_returns_a_successful_response(): void
-    {
-        $user = User::factory()->create();
-
-        $this->actingAs($user)->get('/')->assertOk();
-    }
-}
+test('the application returns a successful response', function () {
+    $this->actingAs(User::factory()->create())->get('/')->assertOk();
+});
