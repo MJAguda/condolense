@@ -9,11 +9,11 @@
     </head>
     <body class="min-h-screen bg-gray-50 text-gray-900 flex flex-col">
 
-        <nav class="px-4 shrink-0" style="height:3.5rem; background:#1a4280; border-bottom:1px solid rgba(255,255,255,0.07);">
+        <nav class="px-4 shrink-0" style="height:3.5rem; background:#ffffff; border-bottom:1px solid #e2e8f0;">
             <div class="h-full flex items-center justify-between">
                 <a href="/" class="flex items-center gap-2">
                     <img src="/logos/condolense_logo.png" alt="CondoLense" style="height:2rem;width:auto;">
-                    <span class="hidden sm:inline text-xs" style="color:rgba(255,255,255,0.4);">AI Lead Finder for Metro Manila & Cebu</span>
+                    <span class="hidden sm:inline text-xs" style="color:#64748b;">CondoLense - "We mourn bad leads so you don't have to"</span>
                 </a>
 
                 <div class="flex items-center gap-4">
@@ -27,7 +27,7 @@
                          x-on:lead-read.window="count = $event.detail.count">
                         <a href="{{ route('leads') }}"
                            title="Lead Inbox"
-                           style="color:{{ request()->routeIs('leads') ? 'white' : 'rgba(255,255,255,0.55)' }};">
+                           style="color:{{ request()->routeIs('leads') ? '#1d4ed8' : '#6b7280' }};">
                             <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" width="22" height="22">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M14.857 17.082a23.848 23.848 0 0 0 5.454-1.31A8.967 8.967 0 0 1 18 9.75V9A6 6 0 0 0 6 9v.75a8.967 8.967 0 0 1-2.312 6.022c1.733.64 3.56 1.085 5.455 1.31m5.714 0a24.255 24.255 0 0 1-5.714 0m5.714 0a3 3 0 1 1-5.715 0" />
                             </svg>
@@ -41,19 +41,19 @@
 
                     <a href="{{ route('messenger') }}"
                        title="Messenger"
-                       style="color:{{ request()->routeIs('messenger') ? 'white' : 'rgba(255,255,255,0.55)' }};">
+                       style="color:{{ request()->routeIs('messenger') ? '#1d4ed8' : '#6b7280' }};">
                         <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" width="22" height="22">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M8.625 9.75a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Zm0 0H8.25m4.125 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Zm0 0H12m4.125 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Zm0 0h-.375m-13.5 3.01c0 1.6 1.123 2.994 2.707 3.227 1.087.16 2.185.283 3.293.369V21l4.184-4.183a1.14 1.14 0 0 1 .778-.332 48.294 48.294 0 0 0 5.83-.498c1.585-.233 2.708-1.626 2.708-3.228V6.741c0-1.602-1.123-2.995-2.707-3.228A48.394 48.394 0 0 0 12 3c-2.392 0-4.744.175-7.043.513C3.373 3.746 2.25 5.14 2.25 6.741v6.018Z" />
                         </svg>
                     </a>
 
                     <div class="relative" x-data="{ open: false }">
-                        <button @click="open = !open" class="flex items-center gap-2" style="color:rgba(255,255,255,0.8);">
-                            <div class="w-7 h-7 rounded-full flex items-center justify-center font-bold text-xs uppercase" style="background:#2563eb;color:white;">
+                        <button @click="open = !open" class="flex items-center gap-2" style="color:#374151;">
+                            <div class="w-7 h-7 rounded-full flex items-center justify-center font-bold text-xs uppercase" style="background:#1d4ed8;color:white;">
                                 {{ substr(auth()->user()->name, 0, 1) }}
                             </div>
                             <span class="hidden sm:inline text-sm truncate" style="max-width:10rem;">{{ auth()->user()->name }}</span>
-                            <svg width="12" height="12" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5" style="opacity:0.5;flex-shrink:0;">
+                            <svg width="12" height="12" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5" style="opacity:0.4;flex-shrink:0;">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
                             </svg>
                         </button>
@@ -77,7 +77,7 @@
                         </div>
                     </div>
                     @else
-                    <a href="{{ route('login') }}" class="text-sm font-medium" style="color:rgba(255,255,255,0.7);">Login</a>
+                    <a href="{{ route('login') }}" class="text-sm font-medium" style="color:#374151;">Login</a>
                     @endauth
                 </div>
             </div>
@@ -87,9 +87,9 @@
 
             @auth
             @php
-                $sidebarBg  = '#1a4280';
-                $activeStyle = 'display:flex;align-items:center;gap:0.75rem;padding:0.5rem 0.75rem;border-radius:0.5rem;font-size:0.875rem;font-weight:500;background:rgba(255,255,255,0.1);color:white;text-decoration:none;';
-                $defaultStyle = 'display:flex;align-items:center;gap:0.75rem;padding:0.5rem 0.75rem;border-radius:0.5rem;font-size:0.875rem;font-weight:500;color:rgba(255,255,255,0.55);text-decoration:none;';
+                $sidebarBg  = '#f8fafc';
+                $activeStyle = 'display:flex;align-items:center;gap:0.75rem;padding:0.5rem 0.75rem;border-radius:0.5rem;font-size:0.875rem;font-weight:500;background:#eff6ff;color:#1d4ed8;text-decoration:none;';
+                $defaultStyle = 'display:flex;align-items:center;gap:0.75rem;padding:0.5rem 0.75rem;border-radius:0.5rem;font-size:0.875rem;font-weight:500;color:#374151;text-decoration:none;';
                 $sheetsIcon = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">'
                     . '<rect x="3" y="3" width="18" height="18" rx="2" stroke="currentColor" stroke-width="1.5"/>'
                     . '<path d="M7 8h10M7 12h10M7 16h6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>'
@@ -102,15 +102,15 @@
                     ['route' => 'projects',   'match' => 'projects*',  'label' => 'Projects',       'icon' => 'M2.25 21h19.5m-18-18v18m10.5-18v18m6-13.5V21M6.75 6.75h.75m-.75 3h.75m-.75 3h.75m3-6h.75m-.75 3h.75m-.75 3h.75M6.75 21v-3.375c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21M3 3h12m-.75 4.5H21m-3.75 3.75h.008v.008h-.008v-.008Zm0 3h.008v.008h-.008v-.008Zm0 3h.008v.008h-.008v-.008Z'],
                 ];
             @endphp
-            <aside class="hidden sm:flex flex-col w-56 shrink-0" style="background:{{ $sidebarBg }};">
+            <aside class="hidden sm:flex flex-col w-56 shrink-0" style="background:{{ $sidebarBg }};border-right:1px solid #e2e8f0;">
 
                 <nav class="flex-1 py-4 px-3 space-y-0.5">
                     @foreach($navItems as $item)
                         @php $isActive = request()->routeIs($item['match']); @endphp
                         <a href="{{ route($item['route']) }}" style="{{ $isActive ? $activeStyle : $defaultStyle }}"
-                           onmouseover="if(!{{ $isActive ? 'true' : 'false' }})this.style.color='rgba(255,255,255,0.85)';this.style.background='rgba(255,255,255,0.07)'"
-                           onmouseout="if(!{{ $isActive ? 'true' : 'false' }}){this.style.color='rgba(255,255,255,0.55)';this.style.background='transparent'}">
-                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" width="18" height="18" style="flex-shrink:0;opacity:{{ $isActive ? '1' : '0.7' }}">
+                           onmouseover="if(!{{ $isActive ? 'true' : 'false' }}){this.style.color='#1e293b';this.style.background='#f1f5f9'}"
+                           onmouseout="if(!{{ $isActive ? 'true' : 'false' }}){this.style.color='#374151';this.style.background='transparent'}">
+                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" width="18" height="18" style="flex-shrink:0;opacity:{{ $isActive ? '1' : '0.6' }}">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="{{ $item['icon'] }}" />
                             </svg>
                             {{ $item['label'] }}
@@ -118,17 +118,17 @@
                     @endforeach
                 </nav>
 
-                <div class="px-3 py-4" style="border-top:1px solid rgba(255,255,255,0.08);">
+                <div class="px-3 py-4" style="border-top:1px solid #e2e8f0;">
                     @if(auth()->user()->google_sheet_url)
                         <div class="flex flex-col gap-2">
-                            <div class="flex items-center gap-2 text-xs" style="color:rgba(255,255,255,0.5);">
+                            <div class="flex items-center gap-2 text-xs" style="color:#6b7280;">
                                 <span style="color:#34A853">{!! $sheetsIcon !!}</span>
                                 <span class="truncate">{{ auth()->user()->google_sheet_name ?? 'Workbook' }}</span>
                             </div>
                             <a href="{{ auth()->user()->google_sheet_url }}"
                                target="_blank"
                                class="flex items-center justify-center gap-1.5 text-xs font-medium rounded-lg px-3 py-1.5"
-                               style="background:rgba(255,255,255,0.1);color:rgba(255,255,255,0.8);">
+                               style="background:#eff6ff;color:#1d4ed8;border:1px solid #bfdbfe;">
                                 <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" width="13" height="13">
                                     <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5M16.5 12 12 16.5m0 0L7.5 12m4.5 4.5V3" />
                                 </svg>
@@ -138,7 +138,7 @@
                     @else
                         <a href="{{ route('profile') }}"
                            class="flex items-center gap-2 text-xs px-1"
-                           style="color:rgba(255,255,255,0.4);">
+                           style="color:#9ca3af;">
                             {!! $sheetsIcon !!}
                             Connect Google Sheets
                         </a>
