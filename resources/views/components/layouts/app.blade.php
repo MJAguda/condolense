@@ -9,7 +9,7 @@
     </head>
     <body class="min-h-screen bg-gray-50 text-gray-900 flex flex-col">
 
-        <nav class="px-4 shrink-0" style="height:3.5rem; background:#152236; border-bottom:1px solid rgba(255,255,255,0.07);">
+        <nav class="px-4 shrink-0" style="height:3.5rem; background:#1a4280; border-bottom:1px solid rgba(255,255,255,0.07);">
             <div class="h-full flex items-center justify-between">
                 <a href="/" class="flex items-center gap-2">
                     <img src="/logos/condolense_logo.png" alt="CondoLense" style="height:2rem;width:auto;">
@@ -87,7 +87,7 @@
 
             @auth
             @php
-                $sidebarBg  = '#152236';
+                $sidebarBg  = '#1a4280';
                 $activeStyle = 'display:flex;align-items:center;gap:0.75rem;padding:0.5rem 0.75rem;border-radius:0.5rem;font-size:0.875rem;font-weight:500;background:rgba(255,255,255,0.1);color:white;text-decoration:none;';
                 $defaultStyle = 'display:flex;align-items:center;gap:0.75rem;padding:0.5rem 0.75rem;border-radius:0.5rem;font-size:0.875rem;font-weight:500;color:rgba(255,255,255,0.55);text-decoration:none;';
                 $sheetsIcon = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">'
