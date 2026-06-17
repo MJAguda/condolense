@@ -35,6 +35,8 @@ class User extends Authenticatable
         'facebook_page_id',
         'facebook_page_name',
         'facebook_page_access_token',
+        'google_sheet_url',
+        'google_sheet_name',
     ];
 
     /**
