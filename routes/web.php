@@ -58,13 +58,6 @@ Route::middleware('auth')->group(function () {
     Route::get('/auth/facebook/callback', [SocialAuthController::class, 'facebookCallback'])->name('auth.facebook.callback');
     Route::post('/auth/facebook/disconnect', [SocialAuthController::class, 'facebookDisconnect'])->name('auth.facebook.disconnect');
 
-    Route::get('/auth/reddit/redirect', [SocialAuthController::class, 'redditRedirect'])->name('auth.reddit.redirect');
-    Route::get('/auth/reddit/callback', [SocialAuthController::class, 'redditCallback'])->name('auth.reddit.callback');
-    Route::post('/auth/reddit/disconnect', [SocialAuthController::class, 'redditDisconnect'])->name('auth.reddit.disconnect');
-
-    Route::get('/auth/telegram/callback', [SocialAuthController::class, 'telegramCallback'])->name('auth.telegram.callback');
-    Route::post('/auth/telegram/disconnect', [SocialAuthController::class, 'telegramDisconnect'])->name('auth.telegram.disconnect');
-
     Route::get('/api/leads/{lead}/read', function (Lead $lead) {
         abort_if($lead->user_id !== auth()->id(), 403);
 

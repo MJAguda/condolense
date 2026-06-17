@@ -228,13 +228,7 @@ new class extends Component
                 <span class="text-gray-400 text-xs">{{ $post->posted_at->diffForHumans() }}</span>
                 <span class="text-gray-400 text-xs">·</span>
                 <span class="inline-flex items-center gap-1 text-gray-400 text-xs">
-                    @if($post->source === 'reddit')
-                        <img src="/logos/reddit.png" width="14" height="14" class="inline-block" alt="Reddit">
-                        Reddit
-                    @elseif($post->source === 'telegram')
-                        <img src="/logos/telegram.png" width="14" height="14" class="inline-block" alt="Telegram">
-                        Telegram
-                    @elseif($post->source === 'form')
+                    @if($post->source === 'form')
                         Submitted
                     @else
                         {{ ucfirst($post->source) }}
@@ -358,32 +352,7 @@ new class extends Component
             </button>
 
             {{-- Platform message button --}}
-            @if($post->source === 'reddit' && $post->author_name && $post->author_name !== '[deleted]')
-                @php
-                    $subject = urlencode('Hi! Regarding your condo search');
-                    $message = urlencode($draftedMessage ?: 'Hi! I came across your post about looking for a condo in Metro Manila. I\'d love to help you find the right unit. When is a good time to connect?');
-                    $redditComposeUrl = "https://www.reddit.com/message/compose/?to={$post->author_name}&subject={$subject}&message={$message}";
-                @endphp
-                <a href="{{ $redditComposeUrl }}"
-                   target="_blank"
-                   rel="noopener noreferrer"
-                   class="inline-flex items-center gap-1.5 text-sm border border-orange-200 text-orange-600 hover:bg-orange-50 px-3 py-1.5 rounded-lg transition">
-                    <img src="/logos/reddit.png" width="14" height="14" alt="">
-                    Message on Reddit
-                </a>
-            @elseif($post->source === 'telegram')
-                @php
-                    $channel = ltrim($post->author_name, '@');
-                    $telegramUrl = "https://t.me/{$channel}";
-                @endphp
-                <a href="{{ $telegramUrl }}"
-                   target="_blank"
-                   rel="noopener noreferrer"
-                   class="inline-flex items-center gap-1.5 text-sm border border-sky-200 text-sky-600 hover:bg-sky-50 px-3 py-1.5 rounded-lg transition">
-                    <img src="/logos/telegram.png" width="14" height="14" alt="">
-                    Open in Telegram
-                </a>
-            @elseif($post->source === 'facebook' && $showDraft && $draftedMessage)
+            @if($post->source === 'facebook' && $showDraft && $draftedMessage)
                 <button wire:click="sendFacebookReply"
                         wire:loading.attr="disabled"
                         wire:target="sendFacebookReply"

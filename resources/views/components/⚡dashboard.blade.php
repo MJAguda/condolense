@@ -217,8 +217,6 @@ new class extends Component
                     <p class="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-3">By Platform</p>
                     @php
                         $platformMeta = [
-                            'reddit'   => ['label' => 'Reddit',   'logo' => '/logos/reddit.png'],
-                            'telegram' => ['label' => 'Telegram', 'logo' => '/logos/telegram.png'],
                             'facebook' => ['label' => 'Facebook', 'logo' => '/logos/facebook.png'],
                             'form'     => ['label' => 'Form',     'logo' => null],
                         ];

@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Illuminate\View\View;
 
-class AuthController extends Controller
+class AuthController
 {
     public function showLogin(): View
     {

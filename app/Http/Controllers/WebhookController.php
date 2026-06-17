@@ -9,7 +9,7 @@ use App\Services\FacebookService;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
-class WebhookController extends Controller
+class WebhookController
 {
     public function __construct(private FacebookService $facebook) {}
 

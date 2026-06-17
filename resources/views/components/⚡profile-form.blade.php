@@ -194,45 +194,6 @@ new class extends Component
         </p>
 
         <div class="space-y-5">
-            {{-- Reddit --}}
-            <div class="flex items-center justify-between gap-4 py-4 border-b border-gray-100">
-                <div class="flex items-center gap-3">
-                    <img src="/logos/reddit.png" width="28" height="28" alt="Reddit">
-                    <div>
-                        <p class="text-sm font-medium text-gray-900">Reddit</p>
-                        @if(auth()->user()->reddit_access_token)
-                            <p class="text-xs text-green-600">
-                                Connected as
-                                <a href="https://reddit.com/u/{{ auth()->user()->reddit_username }}"
-                                   target="_blank" rel="noopener noreferrer"
-                                   class="font-semibold hover:underline">
-                                    u/{{ auth()->user()->reddit_username }}
-                                </a>
-                            </p>
-                        @elseif(config('services.reddit.client_id'))
-                            <p class="text-xs text-gray-400">Not connected</p>
-                        @else
-                            <p class="text-xs text-gray-400">Set REDDIT_CLIENT_ID in .env to enable</p>
-                        @endif
-                    </div>
-                </div>
-
-                @if(auth()->user()->reddit_access_token)
-                    <form method="POST" action="{{ route('auth.reddit.disconnect') }}">
-                        @csrf
-                        <button type="submit"
-                                class="text-xs text-red-500 hover:text-red-700 border border-red-200 hover:border-red-400 px-3 py-1.5 rounded-lg transition">
-                            Disconnect
-                        </button>
-                    </form>
-                @elseif(config('services.reddit.client_id'))
-                    <a href="{{ route('auth.reddit.redirect') }}"
-                       class="text-xs font-medium text-white bg-orange-500 hover:bg-orange-600 px-3 py-1.5 rounded-lg transition">
-                        Connect Reddit
-                    </a>
-                @endif
-            </div>
-
             {{-- Facebook Page --}}
             <div class="flex items-center justify-between gap-4 py-4 border-b border-gray-100">
                 <div class="flex items-center gap-3">
@@ -267,51 +228,6 @@ new class extends Component
                 @endif
             </div>
 
-            {{-- Telegram --}}
-            <div class="flex items-center justify-between gap-4 py-4">
-                <div class="flex items-center gap-3">
-                    <img src="/logos/telegram.png" width="28" height="28" alt="Telegram">
-                    <div>
-                        <p class="text-sm font-medium text-gray-900">Telegram</p>
-                        @if(auth()->user()->telegram_id)
-                            <p class="text-xs text-green-600">
-                                Connected
-                                @if(auth()->user()->telegram_username)
-                                    as
-                                    <a href="https://t.me/{{ auth()->user()->telegram_username }}"
-                                       target="_blank" rel="noopener noreferrer"
-                                       class="font-semibold hover:underline">
-                                        @{{ auth()->user()->telegram_username }}
-                                    </a>
-                                @endif
-                            </p>
-                        @elseif(config('services.telegram.bot_username'))
-                            <p class="text-xs text-gray-400">Not connected</p>
-                        @else
-                            <p class="text-xs text-gray-400">Set TELEGRAM_BOT_TOKEN and TELEGRAM_BOT_USERNAME in .env to enable</p>
-                        @endif
-                    </div>
-                </div>
-
-                @if(auth()->user()->telegram_id)
-                    <form method="POST" action="{{ route('auth.telegram.disconnect') }}">
-                        @csrf
-                        <button type="submit"
-                                class="text-xs text-red-500 hover:text-red-700 border border-red-200 hover:border-red-400 px-3 py-1.5 rounded-lg transition">
-                            Disconnect
-                        </button>
-                    </form>
-                @elseif(config('services.telegram.bot_username'))
-                    <div>
-                        <script async src="https://telegram.org/js/telegram-widget.js?22"
-                            data-telegram-login="{{ config('services.telegram.bot_username') }}"
-                            data-size="medium"
-                            data-auth-url="{{ route('auth.telegram.callback') }}"
-                            data-request-access="write">
-                        </script>
-                    </div>
-                @endif
-            </div>
         </div>
     </div>
 </div>
