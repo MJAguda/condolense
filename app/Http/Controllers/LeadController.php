@@ -8,7 +8,7 @@ use App\Models\Post;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
-class LeadController extends Controller
+class LeadController
 {
     public function draft(Post $post, DraftOutreachAction $draft): JsonResponse
     {

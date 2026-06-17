@@ -48,7 +48,7 @@ class DraftOutreachActionTest extends TestCase
         $agent = User::factory()->create();
         $post = Post::factory()->buyer()->create([
             'content' => 'Looking for a 1BR condo in BGC. Budget 6M.',
-            'source' => 'reddit',
+            'source' => 'facebook',
             'author_name' => 'test_buyer',
         ]);
 
@@ -67,7 +67,7 @@ class DraftOutreachActionTest extends TestCase
         $agent = User::factory()->create();
         $post = Post::factory()->buyer()->create([
             'content' => 'Naghahanap ako ng 1BR condo sa BGC. Budget ko ay 6M.',
-            'source' => 'reddit',
+            'source' => 'facebook',
             'author_name' => 'test_buyer_ph',
         ]);
 
@@ -84,7 +84,7 @@ class DraftOutreachActionTest extends TestCase
         $agent = User::factory()->create(['outreach_sample' => 'Hi, I noticed your post...']);
         $post = Post::factory()->buyer()->create([
             'content' => 'Looking for a condo.',
-            'source' => 'reddit',
+            'source' => 'facebook',
             'author_name' => 'sample_buyer',
         ]);
 
@@ -99,8 +99,8 @@ class DraftOutreachActionTest extends TestCase
         $this->fakeGroq('Hi!');
 
         $agent = User::factory()->create();
-        $post1 = Post::factory()->buyer()->create(['source' => 'reddit', 'author_name' => 'buyer_x']);
-        $post2 = Post::factory()->buyer()->create(['source' => 'reddit', 'author_name' => 'buyer_x']);
+        $post1 = Post::factory()->buyer()->create(['source' => 'facebook', 'author_name' => 'buyer_x']);
+        $post2 = Post::factory()->buyer()->create(['source' => 'facebook', 'author_name' => 'buyer_x']);
 
         $lead1 = app(DraftOutreachAction::class)->execute($post1, $agent);
 

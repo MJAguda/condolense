@@ -9,7 +9,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
-class UnitController extends Controller
+class UnitController
 {
     private function authorizeProject(Project $project): void
     {

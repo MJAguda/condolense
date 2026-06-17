@@ -6,7 +6,7 @@ use App\Models\Project;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
-class ProjectController extends Controller
+class ProjectController
 {
     public function store(Request $request): RedirectResponse
     {

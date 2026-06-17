@@ -4,7 +4,7 @@ namespace App\Http\Controllers;
 
 use Illuminate\View\View;
 
-class LeadInboxController extends Controller
+class LeadInboxController
 {
     public function __invoke(): View
     {

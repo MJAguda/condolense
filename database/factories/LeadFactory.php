@@ -13,7 +13,7 @@ class LeadFactory extends Factory
 {
     public function definition(): array
     {
-        $source = fake()->randomElement(['reddit', 'telegram', 'facebook']);
+        $source = 'facebook';
         $authorName = fake()->userName();
 
         return [

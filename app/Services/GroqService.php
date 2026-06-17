@@ -40,7 +40,7 @@ class GroqService
     /**
      * Draft a personalized outreach message for a buyer lead.
      *
-     * @param  string  $source  Platform the buyer posted on (reddit, telegram, facebook, form)
+     * @param  string  $source  Platform the buyer posted on (facebook, form)
      * @param  string  $unitContext  Pre-formatted unit details to weave into the offer (optional)
      * @param  string  $agentName  Agent's first name used in the self-introduction
      */
@@ -54,8 +54,6 @@ class GroqService
     ): string {
         $label = match ($source) {
             'facebook' => 'Facebook comment',
-            'telegram' => 'Telegram message',
-            'reddit' => 'Reddit post',
             default => 'message',
         };
 

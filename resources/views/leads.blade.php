@@ -4,7 +4,7 @@
     <div class="mb-6">
         <h1 class="text-2xl font-bold text-gray-900">Lead Inbox</h1>
         <p class="text-gray-500 mt-1 text-sm">
-            Real buyer signals from Reddit and Telegram, classified by AI.
+            Real buyer signals from Facebook, classified by AI.
         </p>
     </div>
 

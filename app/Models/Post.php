@@ -73,14 +73,6 @@ class Post extends Model
             return $this->source_url;
         }
 
-        // Fallback: reconstruct Telegram URL from source_id (telegram_{channel}_{id})
-        if ($this->source === 'telegram' && $this->source_id) {
-            $parts = explode('_', $this->source_id, 3);
-            if (count($parts) === 3) {
-                return "https://t.me/{$parts[1]}/{$parts[2]}";
-            }
-        }
-
         return null;
     }
 }

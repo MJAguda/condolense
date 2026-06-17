@@ -25,12 +25,6 @@ class User extends Authenticatable
         'password',
         'phone',
         'outreach_sample',
-        'reddit_username',
-        'reddit_access_token',
-        'reddit_refresh_token',
-        'reddit_token_expires_at',
-        'telegram_username',
-        'telegram_id',
         'facebook_id',
         'facebook_page_id',
         'facebook_page_name',
@@ -47,8 +41,6 @@ class User extends Authenticatable
     protected $hidden = [
         'password',
         'remember_token',
-        'reddit_access_token',
-        'reddit_refresh_token',
         'facebook_page_access_token',
     ];
 

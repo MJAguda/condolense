@@ -13,8 +13,8 @@ class PostFactory extends Factory
     public function definition(): array
     {
         return [
-            'source' => fake()->randomElement(['reddit', 'telegram']),
-            'source_id' => fake()->unique()->bothify('reddit_????##########'),
+            'source' => 'facebook',
+            'source_id' => fake()->unique()->bothify('facebook_????##########'),
             'source_url' => fake()->url(),
             'author_name' => fake()->userName(),
             'content' => fake()->paragraph(),
@@ -51,28 +51,6 @@ class PostFactory extends Factory
             'ai_signal' => 'noise',
             'ai_score' => fake()->numberBetween(0, 30),
             'ai_classified_at' => now(),
-        ]);
-    }
-
-    public function reddit(): static
-    {
-        return $this->state(fn () => [
-            'source' => 'reddit',
-            'source_id' => 'reddit_'.fake()->bothify('??########'),
-            'source_url' => 'https://reddit.com/r/phinvest/comments/'.fake()->bothify('??????/post'),
-            'author_name' => fake()->userName(),
-        ]);
-    }
-
-    public function telegram(): static
-    {
-        $channel = fake()->randomElement(['condoph', 'manilacondo', 'BGCForSale']);
-
-        return $this->state([
-            'source' => 'telegram',
-            'source_id' => "telegram_{$channel}_".fake()->numberBetween(1, 9999),
-            'source_url' => "https://t.me/{$channel}/".fake()->numberBetween(1, 9999),
-            'author_name' => "@{$channel}",
         ]);
     }
 }
