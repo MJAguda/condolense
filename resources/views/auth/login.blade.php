@@ -4,8 +4,8 @@
     <div class="min-h-[70vh] flex items-center justify-center">
         <div class="w-full mx-auto" style="max-width: 24rem">
             <div class="text-center mb-8">
-                <h1 class="text-2xl font-bold text-gray-900">Sign in to CondoLense</h1>
-                <p class="text-gray-500 text-sm mt-1">Your AI-powered lead inbox for Metro Manila & Cebu</p>
+                <h1 class="text-2xl font-bold text-gray-900" style="font-family:'Cinzel',serif;">Sign in to CondoLense</h1>
+                <p class="text-gray-500 text-sm mt-2">Your AI-powered lead inbox for Metro Manila & Cebu</p>
             </div>
 
             @if(session('error'))
@@ -20,7 +20,8 @@
                 <div>
                     <label for="email" class="block text-sm font-medium text-gray-700 mb-1">Email</label>
                     <input type="email" id="email" name="email" value="{{ old('email') }}" required autofocus
-                           class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 @error('email') border-red-400 @enderror">
+                           class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 @error('email') border-red-400 @enderror"
+                           style="focus-ring-color:#0F766E;" onfocus="this.style.borderColor='#0F766E';this.style.boxShadow='0 0 0 3px rgba(15,118,110,0.15)'" onblur="this.style.borderColor='';this.style.boxShadow=''">
                     @error('email')
                         <p class="text-red-500 text-xs mt-1">{{ $message }}</p>
                     @enderror
@@ -29,7 +30,8 @@
                 <div>
                     <label for="password" class="block text-sm font-medium text-gray-700 mb-1">Password</label>
                     <input type="password" id="password" name="password" required
-                           class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                           class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none"
+                           onfocus="this.style.borderColor='#0F766E';this.style.boxShadow='0 0 0 3px rgba(15,118,110,0.15)'" onblur="this.style.borderColor='';this.style.boxShadow=''">
                 </div>
 
                 <div class="flex items-center gap-2">
@@ -38,7 +40,9 @@
                 </div>
 
                 <button type="submit"
-                        class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-2 rounded-lg text-sm transition">
+                        class="w-full text-white font-semibold py-2 rounded-lg text-sm cursor-pointer"
+                        style="background:#0F766E;transition:background 200ms;"
+                        onmouseover="this.style.background='#0D5F59'" onmouseout="this.style.background='#0F766E'">
                     Sign In
                 </button>
             </form>
@@ -59,7 +63,7 @@
 
             <p class="text-center text-sm text-gray-500 mt-4">
                 Don't have an account?
-                <a href="{{ route('register') }}" class="text-indigo-600 hover:text-indigo-800 font-medium">Register</a>
+                <a href="{{ route('register') }}" class="font-medium" style="color:#0F766E;">Register</a>
             </p>
 
             <p class="text-center text-xs text-gray-400 mt-3">

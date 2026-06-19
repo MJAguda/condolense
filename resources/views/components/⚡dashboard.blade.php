@@ -60,8 +60,9 @@ new class extends Component
             <p class="text-gray-500 mt-0.5 text-sm">Your pipeline health and inventory at a glance.</p>
         </div>
         <a href="{{ route('leads') }}"
-           class="inline-flex items-center gap-2 text-white text-sm font-medium px-4 py-2 rounded-lg transition"
-           style="background:#2563eb;">
+           class="inline-flex items-center gap-2 text-white text-sm font-medium px-4 py-2 rounded-lg cursor-pointer"
+           style="background:#0F766E;transition:background 200ms;"
+           onmouseover="this.style.background='#0D5F59'" onmouseout="this.style.background='#0F766E'">
             <svg width="16" height="16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M14.857 17.082a23.848 23.848 0 0 0 5.454-1.31A8.967 8.967 0 0 1 18 9.75V9A6 6 0 0 0 6 9v.75a8.967 8.967 0 0 1-2.312 6.022c1.733.64 3.56 1.085 5.455 1.31m5.714 0a24.255 24.255 0 0 1-5.714 0m5.714 0a3 3 0 1 1-5.715 0" />
             </svg>
@@ -73,7 +74,9 @@ new class extends Component
     <div style="display:grid; grid-template-columns:repeat(4,1fr); gap:1rem;" class="mb-6">
 
         {{-- Buyer Leads --}}
-        <div style="background:linear-gradient(135deg,#152236 0%,#1e3a5f 100%); border-radius:0.75rem; padding:1.25rem; color:white;">
+        <div style="background:linear-gradient(135deg,#0D3D39 0%,#0F766E 100%); border-radius:0.75rem; padding:1.25rem; color:white; animation:fadeInUp 0.35s ease-out both; animation-delay:0ms; transition:transform 150ms,box-shadow 150ms;"
+             onmouseover="this.style.transform='translateY(-3px)';this.style.boxShadow='0 8px 24px rgba(15,118,110,0.3)'"
+             onmouseout="this.style.transform='';this.style.boxShadow=''">
             <div style="display:flex; justify-content:space-between; align-items:flex-start;">
                 <div>
                     <p style="font-size:0.7rem; font-weight:600; letter-spacing:0.05em; text-transform:uppercase; opacity:0.7; margin-bottom:0.25rem;">Buyer Leads</p>
@@ -90,7 +93,9 @@ new class extends Component
 
         {{-- Unread --}}
         @php $hasUnread = $this->postStats['unread_buyer'] > 0; @endphp
-        <div style="background:{{ $hasUnread ? 'linear-gradient(135deg,#1e3a5f 0%,#2563eb 100%)' : '#ffffff' }}; border-radius:0.75rem; padding:1.25rem; color:{{ $hasUnread ? 'white' : '#64748b' }}; border:1px solid {{ $hasUnread ? 'transparent' : '#e2e8f0' }};">
+        <div style="background:{{ $hasUnread ? 'linear-gradient(135deg,#1e3a5f 0%,#2563eb 100%)' : '#ffffff' }}; border-radius:0.75rem; padding:1.25rem; color:{{ $hasUnread ? 'white' : '#64748b' }}; border:1px solid {{ $hasUnread ? 'transparent' : '#e2e8f0' }}; animation:fadeInUp 0.35s ease-out both; animation-delay:75ms; transition:transform 150ms,box-shadow 150ms;"
+             onmouseover="this.style.transform='translateY(-3px)';this.style.boxShadow='0 8px 24px rgba(0,0,0,0.1)'"
+             onmouseout="this.style.transform='';this.style.boxShadow=''">
             <div style="display:flex; justify-content:space-between; align-items:flex-start;">
                 <div>
                     <p style="font-size:0.7rem; font-weight:600; letter-spacing:0.05em; text-transform:uppercase; opacity:{{ $hasUnread ? '0.7' : '0.7' }}; margin-bottom:0.25rem;">Unread</p>
@@ -106,7 +111,9 @@ new class extends Component
         </div>
 
         {{-- Outreach Drafts --}}
-        <div style="background:linear-gradient(135deg,#1d4ed8 0%,#3b82f6 100%); border-radius:0.75rem; padding:1.25rem; color:white;">
+        <div style="background:linear-gradient(135deg,#0369A1 0%,#0EA5E9 100%); border-radius:0.75rem; padding:1.25rem; color:white; animation:fadeInUp 0.35s ease-out both; animation-delay:150ms; transition:transform 150ms,box-shadow 150ms;"
+             onmouseover="this.style.transform='translateY(-3px)';this.style.boxShadow='0 8px 24px rgba(3,105,161,0.3)'"
+             onmouseout="this.style.transform='';this.style.boxShadow=''">
             <div style="display:flex; justify-content:space-between; align-items:flex-start;">
                 <div>
                     <p style="font-size:0.7rem; font-weight:600; letter-spacing:0.05em; text-transform:uppercase; opacity:0.7; margin-bottom:0.25rem;">Outreach Drafts</p>
@@ -122,7 +129,9 @@ new class extends Component
         </div>
 
         {{-- Units --}}
-        <div style="background:linear-gradient(135deg,#0e4f8a 0%,#0ea5e9 100%); border-radius:0.75rem; padding:1.25rem; color:white;">
+        <div style="background:linear-gradient(135deg,#134E4A 0%,#14B8A6 100%); border-radius:0.75rem; padding:1.25rem; color:white; animation:fadeInUp 0.35s ease-out both; animation-delay:225ms; transition:transform 150ms,box-shadow 150ms;"
+             onmouseover="this.style.transform='translateY(-3px)';this.style.boxShadow='0 8px 24px rgba(20,184,166,0.3)'"
+             onmouseout="this.style.transform='';this.style.boxShadow=''">
             <div style="display:flex; justify-content:space-between; align-items:flex-start;">
                 <div>
                     <p style="font-size:0.7rem; font-weight:600; letter-spacing:0.05em; text-transform:uppercase; opacity:0.7; margin-bottom:0.25rem;">Units</p>
@@ -142,10 +151,10 @@ new class extends Component
     <div style="display:grid; grid-template-columns:1fr 1fr; gap:1rem;" class="mb-4">
 
         {{-- Leads by status --}}
-        <div class="bg-white rounded-xl border border-gray-200 p-5">
+        <div class="bg-white rounded-xl border border-gray-200 p-5" style="animation:fadeInUp 0.35s ease-out both; animation-delay:300ms;">
             <div class="flex items-center justify-between mb-4">
                 <h2 class="text-sm font-semibold text-gray-800">Leads by Status</h2>
-                <a href="{{ route('leads') }}" class="text-xs text-indigo-600 hover:underline">View all →</a>
+                <a href="{{ route('leads') }}" class="text-xs hover:underline" style="color:#0F766E;">View all →</a>
             </div>
             @php
                 $statusConfig = [
@@ -173,7 +182,7 @@ new class extends Component
                             <div class="flex items-center gap-3">
                                 <span style="font-size:0.7rem; font-weight:600; padding:0.2rem 0.6rem; border-radius:999px; width:5.5rem; text-align:center; flex-shrink:0; {{ $cfg['badge'] }}">{{ $cfg['label'] }}</span>
                                 <div style="flex:1; background:#f1f5f9; border-radius:999px; height:6px; overflow:hidden;">
-                                    <div style="width:{{ round($count / $totalLeads * 100) }}%; background:{{ $cfg['bar'] }}; height:6px; border-radius:999px; transition:width 0.4s;"></div>
+                                    <div style="width:{{ round($count / $totalLeads * 100) }}%; background:{{ $cfg['bar'] }}; height:6px; border-radius:999px; animation:growBar 0.6s ease-out both; animation-delay:400ms;"></div>
                                 </div>
                                 <span class="text-sm font-bold text-gray-700" style="width:1.5rem; text-align:right;">{{ $count }}</span>
                             </div>
@@ -184,7 +193,7 @@ new class extends Component
         </div>
 
         {{-- Post classification + platform --}}
-        <div class="bg-white rounded-xl border border-gray-200 p-5">
+        <div class="bg-white rounded-xl border border-gray-200 p-5" style="animation:fadeInUp 0.35s ease-out both; animation-delay:375ms;">
             <h2 class="text-sm font-semibold text-gray-800 mb-4">Post Classification</h2>
             @php
                 $signalConfig = [
@@ -205,7 +214,7 @@ new class extends Component
                             <div class="flex items-center gap-3">
                                 <span style="font-size:0.7rem; font-weight:600; padding:0.2rem 0.6rem; border-radius:999px; width:5.5rem; text-align:center; flex-shrink:0; {{ $cfg['badge'] }}">{{ $cfg['label'] }}</span>
                                 <div style="flex:1; background:#f1f5f9; border-radius:999px; height:6px; overflow:hidden;">
-                                    <div style="width:{{ round($count / $totalPosts * 100) }}%; background:{{ $cfg['bar'] }}; height:6px; border-radius:999px;"></div>
+                                    <div style="width:{{ round($count / $totalPosts * 100) }}%; background:{{ $cfg['bar'] }}; height:6px; border-radius:999px; animation:growBar 0.6s ease-out both; animation-delay:450ms;"></div>
                                 </div>
                                 <span class="text-sm font-bold text-gray-700" style="width:1.5rem; text-align:right;">{{ $count }}</span>
                             </div>
@@ -253,7 +262,7 @@ new class extends Component
     <div class="bg-white rounded-xl border border-gray-200 p-5">
         <div class="flex items-center justify-between mb-4">
             <h2 class="text-sm font-semibold text-gray-800">Unit Inventory</h2>
-            <a href="{{ route('projects') }}" class="text-xs text-indigo-600 hover:underline">Manage projects →</a>
+            <a href="{{ route('projects') }}" class="text-xs hover:underline" style="color:#0F766E;">Manage projects →</a>
         </div>
 
         @if($this->unitStats['total'] === 0)
@@ -261,7 +270,7 @@ new class extends Component
                 <svg width="32" height="32" fill="none" viewBox="0 0 24 24" stroke="#cbd5e1" stroke-width="1.5" class="mb-2">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 21h19.5m-18-18v18m10.5-18v18m6-13.5V21M6.75 6.75h.75m-.75 3h.75m-.75 3h.75m3-6h.75m-.75 3h.75m-.75 3h.75M6.75 21v-3.375c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21M3 3h12m-.75 4.5H21m-3.75 3.75h.008v.008h-.008v-.008Zm0 3h.008v.008h-.008v-.008Zm0 3h.008v.008h-.008v-.008Z" />
                 </svg>
-                <p class="text-sm text-gray-400">No units yet. <a href="{{ route('projects') }}" class="text-indigo-600 hover:underline">Add a project.</a></p>
+                <p class="text-sm text-gray-400">No units yet. <a href="{{ route('projects') }}" class="hover:underline" style="color:#0F766E;">Add a project.</a></p>
             </div>
         @else
             <div style="display:grid; grid-template-columns:1fr 1fr; gap:1.5rem;">
