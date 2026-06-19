@@ -31,3 +31,8 @@ boost.json
 /.claude
 
 graphify-out/
+
+# Playwright
+.playwright/
+playwright-report/
+test-results/

@@ -74,8 +74,17 @@ docker compose exec laravel.test php artisan postdata:refresh
 # Reddit only, skip AI classification
 docker compose exec laravel.test php artisan postdata:pull:reddit --no-classify
 
-# Run tests
+# Run PHP (Pest) tests
 docker compose exec laravel.test php artisan test --compact
+
+# Run Playwright E2E tests (requires php8.4-sqlite3 on the host)
+npm run test:e2e
+
+# Playwright interactive UI mode
+npm run test:e2e:ui
+
+# Debug a single E2E test
+npm run test:e2e:debug -- tests/e2e/lead-inbox.spec.ts
 
 # Stream app logs
 docker compose logs -f laravel.test
