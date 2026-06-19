@@ -35,7 +35,7 @@ export default defineConfig({
         command: 'php artisan serve --port=8001',
         url: BASE_URL,
         reuseExistingServer: false,
-        timeout: 30_000,
+        timeout: 120_000,
         env: {
             APP_ENV: 'e2e',
             DB_CONNECTION: 'sqlite',
