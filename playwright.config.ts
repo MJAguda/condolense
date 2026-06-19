@@ -40,6 +40,12 @@ export default defineConfig({
             APP_ENV: 'e2e',
             DB_CONNECTION: 'sqlite',
             DB_DATABASE: '/tmp/condolense_e2e.sqlite',
+            // .env.example uses SESSION_DRIVER=database and CACHE_STORE=database.
+            // The sessions/cache tables don't exist until migrations run (inside the
+            // setup test), so every health-check request would 500 and Playwright
+            // would never see the server as "ready". Use file drivers instead.
+            SESSION_DRIVER: 'file',
+            CACHE_STORE: 'file',
         },
     },
 });
