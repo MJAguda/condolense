@@ -4,7 +4,7 @@ export class ProjectsPage {
     constructor(private page: Page) {}
 
     async goto() {
-        await this.page.goto('/projects');
+        await this.page.goto('/projects', { waitUntil: 'networkidle' });
     }
 
     get addButton(): Locator {
@@ -12,21 +12,22 @@ export class ProjectsPage {
     }
 
     async openAddForm() {
-        const lw = this.page.waitForResponse('**/livewire/update');
         await this.addButton.click();
-        await lw;
+        // Wait for the project name input to appear (it only exists when the form is open)
+        await this.page.locator('input[wire\\:model="name"]').waitFor({ state: 'visible', timeout: 10_000 });
     }
 
     async fillProjectForm(name: string, developer: string, location: string) {
-        await this.page.getByLabel(/project name/i).fill(name);
-        await this.page.getByLabel(/developer/i).fill(developer);
-        await this.page.getByLabel(/location/i).fill(location);
+        // Labels have no `for` attribute — select by wire:model directly
+        await this.page.locator('input[wire\\:model="name"]').fill(name);
+        await this.page.locator('input[wire\\:model="developer"]').fill(developer);
+        await this.page.locator('input[wire\\:model="location"]').fill(location);
     }
 
     async submitProjectForm() {
-        const lw = this.page.waitForResponse('**/livewire/update');
-        await this.page.getByRole('button', { name: /create project|save project/i }).click();
-        await lw;
+        await this.page.getByRole('button', { name: /Create Project|Save Changes/i }).click();
+        // Wait for the form to close (input disappears) instead of networkidle to avoid nav-poll race
+        await this.page.locator('input[wire\\:model="name"]').waitFor({ state: 'hidden', timeout: 10_000 });
     }
 
     projectCard(name: string): Locator {

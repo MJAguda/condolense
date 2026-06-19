@@ -3,15 +3,11 @@ import type { Page, Locator } from '@playwright/test';
 export class ProjectDetailPage {
     constructor(private page: Page) {}
 
-    async goto(projectId: number | string) {
-        await this.page.goto(`/projects/${projectId}`);
-    }
-
     async gotoByName(name: string) {
-        // Navigate via the project card link on the projects page
-        await this.page.goto('/projects');
+        await this.page.goto('/projects', { waitUntil: 'networkidle' });
         await this.page.getByText(name).first().click();
         await this.page.waitForURL('**/projects/*');
+        await this.page.waitForLoadState('networkidle');
     }
 
     get addUnitButton(): Locator {
@@ -19,9 +15,9 @@ export class ProjectDetailPage {
     }
 
     async openUnitForm() {
-        const lw = this.page.waitForResponse('**/livewire/update');
         await this.addUnitButton.click();
-        await lw;
+        // Wait for the unit form to appear (rawText textarea is only shown in the unit form)
+        await this.rawTextarea.waitFor({ state: 'visible', timeout: 10_000 });
     }
 
     get rawTextarea(): Locator {
@@ -34,23 +30,21 @@ export class ProjectDetailPage {
 
     async extractFromText(rawText: string) {
         await this.rawTextarea.fill(rawText);
-        const lw = this.page.waitForResponse('**/livewire/update');
         await this.extractButton.click();
-        await lw;
+        await this.page.waitForLoadState('networkidle');
     }
 
     get aiFilledBanner(): Locator {
-        return this.page.getByText(/AI filled these fields/i);
+        return this.page.getByText(/AI-extracted details below/i);
     }
 
     get approveAndSaveButton(): Locator {
-        return this.page.getByRole('button', { name: /approve.*save|save unit/i });
+        return this.page.getByRole('button', { name: /Approve & Save/i });
     }
 
     async approveAndSave() {
-        const lw = this.page.waitForResponse('**/livewire/update');
         await this.approveAndSaveButton.click();
-        await lw;
+        await this.page.waitForLoadState('networkidle');
     }
 
     unitRow(identifier: string): Locator {

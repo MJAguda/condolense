@@ -27,11 +27,11 @@ test('adds a unit manually to a project', async ({ page }) => {
     await page.fill('[wire\\:model*="floorArea"], input[name*="floor_area"]', '70');
     await page.fill('[wire\\:model*="totalContractPrice"], input[name*="total_contract_price"]', '9000000');
 
-    const lw = page.waitForResponse('**/livewire/update');
-    await page.getByRole('button', { name: /save unit|add unit|approve/i }).click();
-    await lw;
+    await page.getByRole('button', { name: /^Save Unit$/ }).click();
+    await page.waitForLoadState('networkidle');
 
-    await expect(page.getByText(/9,000,000|9000000/)).toBeVisible();
+    // Price displays as ₱9.00M (total_contract_price / 1_000_000 formatted to 2dp)
+    await expect(page.getByText(/₱9\.00M/)).toBeVisible();
 });
 
 test('AI extracts unit details from pasted text and shows amber banner', async ({ page }) => {
@@ -68,7 +68,8 @@ test('approves and saves AI-extracted unit', async ({ page }) => {
 
     await detail.approveAndSave();
 
-    // After saving, the form closes and the unit list updates
+    // After saving, the form closes and the AI banner disappears
     await expect(detail.aiFilledBanner).not.toBeVisible();
-    await expect(page.getByText(/8,500,000|Tower A|12A/)).toBeVisible();
+    // Seeded units have building=null; AI-saved unit gets building='Tower A' — unique identifier
+    await expect(page.getByText(/Tower A/)).toBeVisible();
 });

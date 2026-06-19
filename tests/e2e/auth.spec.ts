@@ -41,10 +41,12 @@ test('can log out', async ({ page }) => {
     await page.fill('[name="email"]', 'e2e@condolense.com');
     await page.fill('[name="password"]', 'password');
     await page.click('button[type="submit"]');
-    await page.waitForURL('**/leads');
+    await page.waitForURL((url) => !url.pathname.startsWith('/login'));
 
-    // Log out via the logout form
-    await page.locator('form[action*="logout"] button, button:has-text("Logout"), button:has-text("Log out"), button:has-text("Sign out")').first().click();
+    // Open the user dropdown (Avatar button with @click="open = !open")
+    await page.locator('nav button', { hasText: /E2E Agent/i }).click();
+    // Sign Out is now visible inside the dropdown
+    await page.getByRole('button', { name: 'Sign Out' }).click();
     await page.waitForURL((url) => url.pathname.startsWith('/login'));
     await expect(page).toHaveURL(/\/login/);
 });

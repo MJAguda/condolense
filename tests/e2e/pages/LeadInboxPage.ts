@@ -4,42 +4,36 @@ export class LeadInboxPage {
     constructor(private page: Page) {}
 
     async goto() {
-        await this.page.goto('/leads');
+        await this.page.goto('/leads', { waitUntil: 'networkidle' });
     }
 
-    /** Wait for the Livewire component to finish its initial mount */
+    /** Wait until at least one lead card is visible in the DOM */
     async waitForLeads() {
-        await this.page.waitForSelector('[wire\\:id]');
+        await this.page.waitForSelector('[wire\\:key]', { timeout: 15_000 });
     }
 
     get leadCards(): Locator {
-        return this.page.locator('[wire\\:key^="lead-"]');
+        // lead-card components render with wire:key set to the lead ID
+        return this.page.locator('[wire\\:key]');
     }
 
     async clickTabBuyers() {
-        const lw = this.page.waitForResponse('**/livewire/update');
         await this.page.getByRole('button', { name: /buyers/i }).click();
-        await lw;
+        await this.page.waitForLoadState('networkidle');
     }
 
     async clickTabAll() {
-        const lw = this.page.waitForResponse('**/livewire/update');
         await this.page.getByRole('button', { name: /^all$/i }).click();
-        await lw;
+        await this.page.waitForLoadState('networkidle');
     }
 
     async draftOutreachOnFirstCard() {
-        const button = this.page.getByRole('button', { name: /draft outreach|draft message/i }).first();
-        const lw = this.page.waitForResponse('**/livewire/update');
-        await button.click();
-        await lw;
+        // Button text is "Draft Outreach" on new leads, "Redraft" on leads with an existing draft
+        await this.page.getByRole('button', { name: /draft outreach|redraft/i }).first().click();
+        await this.page.waitForLoadState('networkidle');
     }
 
     get draftedMessage(): Locator {
         return this.page.locator('textarea, [wire\\:model*="draftedMessage"]').first();
-    }
-
-    get aiErrorMessage(): Locator {
-        return this.page.locator('[wire\\:model*="aiError"], .text-red-500').first();
     }
 }

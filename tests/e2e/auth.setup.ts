@@ -1,6 +1,5 @@
 import { test as setup } from '@playwright/test';
 import { execSync } from 'child_process';
-import * as path from 'path';
 import * as fs from 'fs';
 
 // Migrations + webServer startup can be slow; give the setup test plenty of room
@@ -20,13 +19,15 @@ const run = (cmd: string) =>
     execSync(cmd, { cwd: process.cwd(), env: e2eEnv, stdio: 'inherit' });
 
 setup('seed database and authenticate', async ({ page }) => {
-    fs.mkdirSync(path.dirname(authFile), { recursive: true });
+    fs.mkdirSync('.playwright', { recursive: true });
 
     // SQLite requires the file to exist before artisan can open it
     if (!fs.existsSync(dbPath)) {
         fs.writeFileSync(dbPath, '');
     }
 
+    // Docker caches views at /var/www/html/... — clear so host PHP can recompile
+    run('php artisan view:clear');
     run('php artisan migrate:fresh --force');
     run('php artisan db:seed --class=E2ESeeder --force');
 
