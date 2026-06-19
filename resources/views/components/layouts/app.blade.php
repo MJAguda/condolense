@@ -4,6 +4,9 @@
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
         <title>{{ $title ?? 'CondoLense' }}</title>
+        <link rel="preconnect" href="https://fonts.googleapis.com">
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;500;600;700&family=Josefin+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;1,300;1,400&display=swap" rel="stylesheet">
         @vite(['resources/css/app.css', 'resources/js/app.js'])
         @livewireStyles
     </head>
@@ -27,7 +30,8 @@
                          x-on:lead-read.window="count = $event.detail.count">
                         <a href="{{ route('leads') }}"
                            title="Lead Inbox"
-                           style="color:{{ request()->routeIs('leads') ? '#1d4ed8' : '#6b7280' }};">
+                           style="color:{{ request()->routeIs('leads') ? '#0F766E' : '#6b7280' }};"
+                           class="cursor-pointer">
                             <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" width="22" height="22">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="M14.857 17.082a23.848 23.848 0 0 0 5.454-1.31A8.967 8.967 0 0 1 18 9.75V9A6 6 0 0 0 6 9v.75a8.967 8.967 0 0 1-2.312 6.022c1.733.64 3.56 1.085 5.455 1.31m5.714 0a24.255 24.255 0 0 1-5.714 0m5.714 0a3 3 0 1 1-5.715 0" />
                             </svg>
@@ -41,7 +45,8 @@
 
                     <a href="{{ route('messenger') }}"
                        title="Messenger"
-                       style="color:{{ request()->routeIs('messenger') ? '#1d4ed8' : '#6b7280' }};">
+                       style="color:{{ request()->routeIs('messenger') ? '#0F766E' : '#6b7280' }};"
+                       class="cursor-pointer">
                         <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" width="22" height="22">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M8.625 9.75a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Zm0 0H8.25m4.125 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Zm0 0H12m4.125 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Zm0 0h-.375m-13.5 3.01c0 1.6 1.123 2.994 2.707 3.227 1.087.16 2.185.283 3.293.369V21l4.184-4.183a1.14 1.14 0 0 1 .778-.332 48.294 48.294 0 0 0 5.83-.498c1.585-.233 2.708-1.626 2.708-3.228V6.741c0-1.602-1.123-2.995-2.707-3.228A48.394 48.394 0 0 0 12 3c-2.392 0-4.744.175-7.043.513C3.373 3.746 2.25 5.14 2.25 6.741v6.018Z" />
                         </svg>
@@ -49,7 +54,7 @@
 
                     <div class="relative" x-data="{ open: false }">
                         <button @click="open = !open" class="flex items-center gap-2" style="color:#374151;">
-                            <div class="w-7 h-7 rounded-full flex items-center justify-center font-bold text-xs uppercase" style="background:#1d4ed8;color:white;">
+                            <div class="w-7 h-7 rounded-full flex items-center justify-center font-bold text-xs uppercase" style="background:#0F766E;color:white;">
                                 {{ substr(auth()->user()->name, 0, 1) }}
                             </div>
                             <span class="hidden sm:inline text-sm truncate" style="max-width:10rem;">{{ auth()->user()->name }}</span>
@@ -87,9 +92,9 @@
 
             @auth
             @php
-                $sidebarBg  = '#f8fafc';
-                $activeStyle = 'display:flex;align-items:center;gap:0.75rem;padding:0.5rem 0.75rem;border-radius:0.5rem;font-size:0.875rem;font-weight:500;background:#eff6ff;color:#1d4ed8;text-decoration:none;';
-                $defaultStyle = 'display:flex;align-items:center;gap:0.75rem;padding:0.5rem 0.75rem;border-radius:0.5rem;font-size:0.875rem;font-weight:500;color:#374151;text-decoration:none;';
+                $sidebarBg  = '#F0FDFA';
+                $activeStyle = 'display:flex;align-items:center;gap:0.75rem;padding:0.5rem 0.75rem;border-radius:0.5rem;font-size:0.875rem;font-weight:600;background:#CCFBF1;color:#0F766E;text-decoration:none;transition:background 150ms,color 150ms;';
+                $defaultStyle = 'display:flex;align-items:center;gap:0.75rem;padding:0.5rem 0.75rem;border-radius:0.5rem;font-size:0.875rem;font-weight:500;color:#374151;text-decoration:none;transition:background 150ms,color 150ms;';
                 $sheetsIcon = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">'
                     . '<rect x="3" y="3" width="18" height="18" rx="2" stroke="currentColor" stroke-width="1.5"/>'
                     . '<path d="M7 8h10M7 12h10M7 16h6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>'
@@ -108,7 +113,7 @@
                     @foreach($navItems as $item)
                         @php $isActive = request()->routeIs($item['match']); @endphp
                         <a href="{{ route($item['route']) }}" style="{{ $isActive ? $activeStyle : $defaultStyle }}"
-                           onmouseover="if(!{{ $isActive ? 'true' : 'false' }}){this.style.color='#1e293b';this.style.background='#f1f5f9'}"
+                           onmouseover="if(!{{ $isActive ? 'true' : 'false' }}){this.style.color='#0F766E';this.style.background='#F0FDFA'}"
                            onmouseout="if(!{{ $isActive ? 'true' : 'false' }}){this.style.color='#374151';this.style.background='transparent'}">
                             <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" width="18" height="18" style="flex-shrink:0;opacity:{{ $isActive ? '1' : '0.6' }}">
                                 <path stroke-linecap="round" stroke-linejoin="round" d="{{ $item['icon'] }}" />
@@ -127,8 +132,8 @@
                             </div>
                             <a href="{{ auth()->user()->google_sheet_url }}"
                                target="_blank"
-                               class="flex items-center justify-center gap-1.5 text-xs font-medium rounded-lg px-3 py-1.5"
-                               style="background:#eff6ff;color:#1d4ed8;border:1px solid #bfdbfe;">
+                               class="flex items-center justify-center gap-1.5 text-xs font-medium rounded-lg px-3 py-1.5 cursor-pointer"
+                               style="background:#CCFBF1;color:#0F766E;border:1px solid #99F6E4;">
                                 <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" width="13" height="13">
                                     <path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5M16.5 12 12 16.5m0 0L7.5 12m4.5 4.5V3" />
                                 </svg>
@@ -147,7 +152,7 @@
             </aside>
             @endauth
 
-            <main class="flex-1 min-w-0 px-6 py-6">
+            <main class="flex-1 min-w-0 px-6 py-6 animate-fade-in-up">
                 {{ $slot }}
             </main>
 
