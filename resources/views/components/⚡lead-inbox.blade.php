@@ -2,7 +2,6 @@
 
 use App\Models\Lead;
 use App\Models\Post;
-use Illuminate\Support\Facades\Artisan;
 use Livewire\Attributes\Computed;
 use Livewire\Component;
 use Livewire\WithPagination;
@@ -24,36 +23,6 @@ new class extends Component
     public string $unitType = '';
 
     public string $urgency = '';
-
-    public ?string $pullMessage = null;
-
-    public bool $pullSuccess = false;
-
-    public function pullPosts(): void
-    {
-        $this->pullMessage = null;
-
-        try {
-            Artisan::call('postdata:refresh');
-            $output = Artisan::output();
-
-            preg_match('/\|\s*(\d+)\s*\|.*\|\s*(\d+)\s*\|.*\|\s*(\d+)\s*\|/s', $output, $m);
-
-            $pulled = (int) ($m[1] ?? 0);
-            $classified = (int) ($m[3] ?? 0);
-
-            $this->pullMessage = $pulled > 0
-                ? "Pulled {$pulled} new posts, classified {$classified}."
-                : 'No new posts found.';
-
-            $this->pullSuccess = true;
-        } catch (Throwable $e) {
-            $this->pullMessage = 'Pull failed: '.$e->getMessage();
-            $this->pullSuccess = false;
-        }
-
-        unset($this->leads);
-    }
 
     public function updatedSignal(): void
     {
@@ -182,26 +151,7 @@ new class extends Component
             <option value="recent">Most Recent</option>
         </select>
 
-        <button wire:click="pullPosts"
-                wire:loading.attr="disabled"
-                wire:target="pullPosts"
-                class="flex items-center gap-2 px-4 py-2 bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white text-sm font-medium rounded-lg transition">
-            <svg wire:loading.remove wire:target="pullPosts" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" style="width:1rem;height:1rem">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0 3.181 3.183a8.25 8.25 0 0 0 13.803-3.7M4.031 9.865a8.25 8.25 0 0 1 13.803-3.7l3.181 3.182m0-4.991v4.99" />
-            </svg>
-            <svg wire:loading wire:target="pullPosts" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" style="width:1rem;height:1rem;animation:spin 1s linear infinite">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0 3.181 3.183a8.25 8.25 0 0 0 13.803-3.7M4.031 9.865a8.25 8.25 0 0 1 13.803-3.7l3.181 3.182m0-4.991v4.99" />
-            </svg>
-            <span wire:loading.remove wire:target="pullPosts">Pull Posts</span>
-            <span wire:loading wire:target="pullPosts">Pulling...</span>
-        </button>
     </div>
-
-    @if($pullMessage)
-        <div class="mb-4 px-4 py-2.5 rounded-lg text-sm {{ $pullSuccess ? 'bg-green-50 text-green-700 border border-green-200' : 'bg-red-50 text-red-700 border border-red-200' }}">
-            {{ $pullMessage }}
-        </div>
-    @endif
 
     {{-- Active filter chips --}}
     @if($location || $unitType || $urgency)
