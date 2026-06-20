@@ -1,10 +1,10 @@
 <?php
 
 use App\Actions\ClassifyPostAction;
-use App\Actions\PullFacebookPostsAction;
+use App\Actions\HandleFacebookFeedWebhookAction;
 use App\Exceptions\GroqRateLimitException;
+use App\Models\Post;
 use App\Models\User;
-use App\Services\FacebookService;
 use App\Services\GroqService;
 use Illuminate\Support\Facades\Http;
 
@@ -46,55 +46,50 @@ test('classify throws RuntimeException for other api errors', function () {
         ->toThrow(RuntimeException::class, 'Groq API error');
 });
 
-// ── PullFacebookPostsAction ───────────────────────────────────────────────────
+// ── HandleFacebookFeedWebhookAction ──────────────────────────────────────────
 
-describe('PullFacebookPostsAction rate limiting', function () {
+describe('HandleFacebookFeedWebhookAction rate limiting', function () {
     beforeEach(function () {
         User::factory()->create([
             'facebook_page_id' => 'page_123',
             'facebook_page_access_token' => 'fake-page-token',
         ]);
-        Http::fake([
-            'https://graph.facebook.com/v20.0/*/posts*' => Http::response(
-                ['data' => [['id' => '123_post_1', 'message' => 'Post', 'created_time' => '2026-05-28T08:00:00+0000', 'permalink_url' => 'https://fb.com/post1']]],
-                200,
-            ),
-            'https://graph.facebook.com/v20.0/*/comments*' => Http::response(
-                ['data' => [['id' => 'c1', 'message' => 'Looking for a 1BR condo in BGC, budget 6M PHP.', 'from' => ['id' => 'u1', 'name' => 'Juan'], 'created_time' => '2026-05-28T09:00:00+0000']]],
-                200,
-            ),
-        ]);
+
+        $this->entry = [
+            'id' => 'page_123',
+            'changes' => [[
+                'field' => 'feed',
+                'value' => [
+                    'item' => 'comment',
+                    'comment_id' => 'c1',
+                    'message' => 'Looking for a 1BR condo in BGC, budget 6M PHP.',
+                    'from' => ['id' => 'u1', 'name' => 'Juan'],
+                    'created_time' => now()->timestamp,
+                ],
+            ]],
+        ];
     });
 
-    test('stops classification and returns quota exceeded on rate limit', function () {
+    test('post is stored even when classification throws GroqRateLimitException', function () {
         $classify = $this->createMock(ClassifyPostAction::class);
         $classify->expects($this->once())
             ->method('execute')
             ->willThrowException(new GroqRateLimitException('AI quota reached for today.'));
 
-        $result = (new PullFacebookPostsAction(app(FacebookService::class), $classify))->execute(classifyImmediately: true);
+        (new HandleFacebookFeedWebhookAction($classify))->handle($this->entry);
 
-        expect($result['quota_exceeded'])->toBeTrue();
-        expect($result['failed'])->toBe(0);
+        expect(Post::count())->toBe(1);
+        expect(Post::first()->ai_signal)->toBe('unclassified');
     });
 
-    test('returns quota exceeded false on successful classification', function () {
+    test('post is stored and classified on successful classification', function () {
         $classify = $this->createMock(ClassifyPostAction::class);
-        $classify->method('execute')->willReturnArgument(0);
+        $classify->expects($this->once())
+            ->method('execute')
+            ->willReturnArgument(0);
 
-        $result = (new PullFacebookPostsAction(app(FacebookService::class), $classify))->execute(classifyImmediately: true);
+        (new HandleFacebookFeedWebhookAction($classify))->handle($this->entry);
 
-        expect($result['quota_exceeded'])->toBeFalse();
-        expect($result['classified'])->toBe(1);
-    });
-
-    test('returns quota exceeded false when classify immediately is false', function () {
-        $classify = $this->createMock(ClassifyPostAction::class);
-        $classify->expects($this->never())->method('execute');
-
-        $result = (new PullFacebookPostsAction(app(FacebookService::class), $classify))->execute(classifyImmediately: false);
-
-        expect($result['quota_exceeded'])->toBeFalse();
-        expect($result['pulled'])->toBe(1);
+        expect(Post::count())->toBe(1);
     });
 });

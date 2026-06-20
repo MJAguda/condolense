@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Services\FacebookService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Http;
@@ -9,6 +10,7 @@ use Illuminate\Support\Str;
 
 class SocialAuthController
 {
+    public function __construct(private FacebookService $facebook) {}
     // ── Facebook Page OAuth ───────────────────────────────────────────────────
 
     public function facebookRedirect(Request $request): RedirectResponse
@@ -81,6 +83,8 @@ class SocialAuthController
             'facebook_page_name' => $page['name'],
             'facebook_page_access_token' => $page['access_token'],
         ]);
+
+        $this->facebook->subscribePageToWebhook($page['access_token'], $page['id']);
 
         return redirect()->route('profile')->with('success', 'Facebook Page "'.$page['name'].'" connected!');
     }
