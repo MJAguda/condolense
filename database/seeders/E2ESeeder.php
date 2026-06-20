@@ -39,6 +39,40 @@ class E2ESeeder extends Seeder
         // Link post → lead so whereHas('posts') and latestPost() work
         $buyerPost->update(['lead_id' => $lead->id]);
 
+        // Ortigas lead — isolated for badge-on-status-change E2E test
+        $ortigasPost = Post::factory()->buyer()->for($user)->create([
+            'content' => 'Looking for a 3BR in Ortigas, budget 12M. Can close by Q2 2026.',
+            'ai_locations' => ['Ortigas'],
+            'ai_unit_type' => '3br',
+            'ai_score' => 72,
+        ]);
+        $ortigasLead = Lead::factory()->for($user)->create([
+            'contact_key' => 'facebook:ortigas_badge_'.$ortigasPost->author_name,
+            'source' => 'facebook',
+            'author_name' => $ortigasPost->author_name,
+            'status' => 'new',
+            'drafted_message' => 'Hi! I have a great 3BR in Ortigas that fits your budget.',
+            'read_at' => null,
+        ]);
+        $ortigasPost->update(['lead_id' => $ortigasLead->id]);
+
+        // Mandaluyong lead — isolated for badge-on-draft E2E test (no drafted_message → shows "Draft Outreach")
+        $mdalPost = Post::factory()->buyer()->for($user)->create([
+            'content' => 'Interested in a studio or 1BR near Mandaluyong, budget 6M.',
+            'ai_locations' => ['Mandaluyong'],
+            'ai_unit_type' => '1br',
+            'ai_score' => 68,
+        ]);
+        $mdalLead = Lead::factory()->for($user)->create([
+            'contact_key' => 'facebook:mdal_badge_'.$mdalPost->author_name,
+            'source' => 'facebook',
+            'author_name' => $mdalPost->author_name,
+            'status' => 'new',
+            'drafted_message' => null,
+            'read_at' => null,
+        ]);
+        $mdalPost->update(['lead_id' => $mdalLead->id]);
+
         Post::factory()->buyer()->for($user)->create([
             'content' => 'Need a studio or 1BR in Makati CBD, budget 4M. Ready to buy.',
             'ai_locations' => ['Makati'],

@@ -98,6 +98,11 @@ new class extends Component
             $this->lead = $lead;
             $this->draftedMessage = $lead->drafted_message ?? '';
             $this->showDraft = true;
+
+            if (is_null($this->lead->read_at)) {
+                $this->lead->update(['read_at' => now()]);
+                $this->dispatch('lead-read');
+            }
         } catch (GroqRateLimitException $e) {
             $this->aiError = $e->getMessage();
         } catch (Throwable $e) {
@@ -137,6 +142,11 @@ new class extends Component
 
             if ($errorCode === 0) {
                 $this->sendResult = 'sent';
+
+                if (is_null($this->lead->read_at)) {
+                    $this->lead->update(['read_at' => now()]);
+                    $this->dispatch('lead-read');
+                }
 
                 if ($this->lead->status === 'new') {
                     $this->lead->update(['status' => 'contacted']);
@@ -193,6 +203,11 @@ new class extends Component
                 $this->sendResult = 'sent';
                 $this->sendErrorCode = 0;
 
+                if (is_null($this->lead->read_at)) {
+                    $this->lead->update(['read_at' => now()]);
+                    $this->dispatch('lead-read');
+                }
+
                 if ($this->lead->status === 'new') {
                     $this->lead->update(['status' => 'contacted']);
                     $this->lead->refresh();
@@ -213,6 +228,11 @@ new class extends Component
     {
         $this->lead->update(['status' => $status]);
         $this->lead->refresh();
+
+        if (is_null($this->lead->read_at)) {
+            $this->lead->update(['read_at' => now()]);
+            $this->dispatch('lead-read');
+        }
     }
 };
 ?>
