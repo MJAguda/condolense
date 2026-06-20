@@ -46,6 +46,7 @@ export default defineConfig({
             // would never see the server as "ready". Use file drivers instead.
             SESSION_DRIVER: 'file',
             CACHE_STORE: 'file',
+            GROQ_API_KEY: process.env.GROQ_API_KEY ?? 'fake-key-e2e',
         },
     },
 });
