@@ -88,11 +88,45 @@ jobs:
       - name: Build frontend assets
         run: npm run build
 
-      - name: Run Playwright tests
+      - name: Run DB migrations
         env:
           APP_ENV: e2e
           DB_CONNECTION: sqlite
           DB_DATABASE: /tmp/condolense_e2e.sqlite
+          SESSION_DRIVER: file
+          CACHE_STORE: file
+        run: php artisan migrate --force
+
+      - name: Start Laravel server
+        env:
+          APP_ENV: e2e
+          APP_URL: http://127.0.0.1:8001
+          DB_CONNECTION: sqlite
+          DB_DATABASE: /tmp/condolense_e2e.sqlite
+          SESSION_DRIVER: file
+          CACHE_STORE: file
+          GROQ_API_KEY: fake-key-e2e
+        run: php artisan serve --host=127.0.0.1 --port=8001 > /tmp/laravel.log 2>&1 &
+
+      - name: Wait for server
+        run: |
+          for i in {1..60}; do
+            if curl -sS http://127.0.0.1:8001 > /dev/null 2>&1; then
+              echo "Server ready"
+              break
+            fi
+            sleep 1
+          done
+
+      - name: Run Playwright tests
+        env:
+          APP_ENV: e2e
+          APP_URL: http://127.0.0.1:8001
+          PLAYWRIGHT_BASE_URL: http://127.0.0.1:8001
+          DB_CONNECTION: sqlite
+          DB_DATABASE: /tmp/condolense_e2e.sqlite
+          SESSION_DRIVER: file
+          CACHE_STORE: file
           GROQ_API_KEY: fake-key-e2e
           CI: true
         run: npx playwright test
@@ -103,6 +137,14 @@ jobs:
         with:
           name: playwright-report
           path: playwright-report/
+          retention-days: 7
+
+      - name: Upload Laravel log
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: laravel-log
+          path: /tmp/laravel.log
           retention-days: 7
 
   deploy:

@@ -32,10 +32,10 @@ export default defineConfig({
     ],
 
     webServer: {
-        command: 'php artisan serve --port=8001',
+        command: 'php artisan serve --host=127.0.0.1 --port=8001',
         url: BASE_URL,
-        reuseExistingServer: false,
-        timeout: 120_000,
+        reuseExistingServer: !process.env.CI,
+        timeout: 300_000,
         env: {
             APP_ENV: 'e2e',
             DB_CONNECTION: 'sqlite',
