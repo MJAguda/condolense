@@ -35,7 +35,7 @@ test('drafts outreach message with fake Groq response', async ({ page }) => {
     await inbox.waitForLeads();
     await inbox.draftOutreachOnFirstCard();
     // E2EServiceProvider fakes Groq to return a friendly canned message
-    await expect(page.getByText(/units that match your budget|let me share the details/i)).toBeVisible();
+    await expect(page.getByText(/units that match your budget|let me share the details/i).first()).toBeVisible();
 });
 
 test('marks lead as read when inbox loads', async ({ page }) => {

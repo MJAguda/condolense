@@ -27,7 +27,7 @@
                              fetch('/api/leads/unread-count').then(r => r.json()).then(d => count = d.count);
                              setInterval(() => fetch('/api/leads/unread-count').then(r => r.json()).then(d => count = d.count), 30000);
                          "
-                         x-on:lead-read.window="count = $event.detail.count">
+                         x-on:lead-read.window="count = $event.detail.count ?? Math.max(0, count - 1)">
                         <a href="{{ route('leads') }}"
                            title="Lead Inbox"
                            style="color:{{ request()->routeIs('leads') ? '#0F766E' : '#6b7280' }};"
