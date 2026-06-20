@@ -12,7 +12,7 @@
     </head>
     <body class="min-h-screen bg-gray-50 text-gray-900 flex flex-col">
 
-        <nav class="px-4 shrink-0" style="height:3.5rem; background:#ffffff; border-bottom:1px solid #e2e8f0;">
+        <nav class="px-4 shrink-0" style="height:3.5rem; background:#ffffff; border-bottom:1px solid #e2e8f0; position:sticky; top:0; z-index:50;">
             <div class="h-full flex items-center justify-between">
                 <a href="/" class="flex items-center gap-2">
                     <img src="/logos/condolense_logo.png" alt="CondoLense" style="height:2rem;width:auto;">

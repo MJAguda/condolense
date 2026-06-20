@@ -34,10 +34,11 @@ export default defineConfig({
     webServer: {
         command: 'php artisan serve --host=127.0.0.1 --port=8001',
         url: BASE_URL,
-        reuseExistingServer: !process.env.CI,
+        reuseExistingServer: true,
         timeout: 300_000,
         env: {
             APP_ENV: 'e2e',
+            APP_URL: 'http://127.0.0.1:8001',
             DB_CONNECTION: 'sqlite',
             DB_DATABASE: '/tmp/condolense_e2e.sqlite',
             // .env.example uses SESSION_DRIVER=database and CACHE_STORE=database.

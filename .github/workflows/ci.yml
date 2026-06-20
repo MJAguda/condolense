@@ -97,6 +97,30 @@ jobs:
           CACHE_STORE: file
         run: php artisan migrate --force
 
+      - name: Start Laravel server
+        env:
+          APP_ENV: e2e
+          APP_URL: http://127.0.0.1:8001
+          DB_CONNECTION: sqlite
+          DB_DATABASE: /tmp/condolense_e2e.sqlite
+          SESSION_DRIVER: file
+          CACHE_STORE: file
+          GROQ_API_KEY: fake-key-e2e
+        run: |
+          php artisan config:clear || true
+          php artisan route:clear || true
+          php artisan view:clear || true
+          nohup php artisan serve --host=127.0.0.1 --port=8001 > /tmp/laravel_server.log 2>&1 &
+          echo "Waiting for web server at http://127.0.0.1:8001 ..."
+          for i in $(seq 1 60); do
+            if curl -sSf http://127.0.0.1:8001/ >/dev/null 2>&1; then
+              echo "Server is up after ${i}s"
+              break
+            fi
+            sleep 1
+          done
+          tail -n 20 /tmp/laravel_server.log || true
+
       - name: Run Playwright tests
         env:
           APP_ENV: e2e
@@ -123,7 +147,9 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: laravel-log
-          path: /tmp/laravel.log
+          path: |
+            storage/logs/laravel.log
+            /tmp/laravel_server.log
           retention-days: 7
 
   deploy:
