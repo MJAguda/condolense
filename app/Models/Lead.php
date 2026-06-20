@@ -25,6 +25,7 @@ class Lead extends Model
         'drafted_at',
         'read_at',
         'notes',
+        'follow_up_at',
     ];
 
     protected function casts(): array
@@ -32,6 +33,7 @@ class Lead extends Model
         return [
             'read_at' => 'datetime',
             'drafted_at' => 'datetime',
+            'follow_up_at' => 'datetime',
         ];
     }
 
