@@ -21,6 +21,8 @@
 
                 <div class="flex items-center gap-4">
                     @auth
+                    @livewire('global-search')
+
                     <div class="relative inline-block"
                          x-data="{ count: 0 }"
                          x-init="
