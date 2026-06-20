@@ -109,11 +109,9 @@ jobs:
     name: Deploy to AWS
     runs-on: ubuntu-latest
     needs: [tests]
-    if: false # disabled — no active server, running locally
+    if: github.event_name == 'push'
 
     steps:
-      - uses: actions/checkout@v4
-
       - name: Deploy via SSH
         uses: appleboy/ssh-action@v1.2.0
         with:
@@ -127,19 +125,12 @@ jobs:
             git fetch origin
             git reset --hard origin/main
 
-            composer install --no-interaction --prefer-dist --optimize-autoloader --no-dev
-
-            npm ci
-            npm run build
-
-            php artisan migrate --force
-
-            php artisan config:cache
-            php artisan route:cache
-            php artisan view:cache
-            php artisan event:cache
-
-            sudo systemctl reload php8.5-fpm
-            sudo systemctl reload nginx
+            sudo docker-compose exec -T laravel.test composer install --no-interaction --prefer-dist --optimize-autoloader --no-dev
+            sudo docker-compose exec -T laravel.test npm ci
+            sudo docker-compose exec -T laravel.test npm run build
+            sudo docker-compose exec -T laravel.test php artisan migrate --force
+            sudo docker-compose exec -T laravel.test php artisan config:cache
+            sudo docker-compose exec -T laravel.test php artisan route:cache
+            sudo docker-compose exec -T laravel.test php artisan view:cache
 
             echo "Deploy complete at $(date)"
