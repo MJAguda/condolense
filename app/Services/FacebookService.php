@@ -207,6 +207,24 @@ class FacebookService
         return $errorCode;
     }
 
+    public function subscribePageToWebhook(string $pageAccessToken, string $pageId): bool
+    {
+        $response = Http::timeout(15)
+            ->post(self::GRAPH_URL."/{$pageId}/subscribed_apps", [
+                'subscribed_fields' => 'feed',
+                'access_token' => $pageAccessToken,
+            ]);
+
+        if (! $response->successful()) {
+            Log::warning("Facebook: failed to subscribe page {$pageId} to feed webhook", [
+                'status' => $response->status(),
+                'body' => $response->body(),
+            ]);
+        }
+
+        return $response->successful();
+    }
+
     /**
      * Fetch recent posts from a public Facebook page via the Graph API.
      *

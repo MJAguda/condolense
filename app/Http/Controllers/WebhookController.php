@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Actions\AutoReplyToClientAction;
+use App\Actions\HandleFacebookFeedWebhookAction;
 use App\Models\MessengerThread;
 use App\Models\User;
 use App\Services\FacebookService;
@@ -25,14 +26,19 @@ class WebhookController
             ->header('Content-Type', 'text/plain');
     }
 
-    public function receive(Request $request, AutoReplyToClientAction $autoReply): Response
+    public function receive(Request $request, AutoReplyToClientAction $autoReply, HandleFacebookFeedWebhookAction $feedWebhook): Response
     {
         if ($request->input('object') !== 'page') {
             return response('NOT_A_PAGE_EVENT');
         }
 
         foreach ($request->input('entry', []) as $entry) {
-            $this->processEntry($entry, $autoReply);
+            if (isset($entry['changes'])) {
+                $feedWebhook->handle($entry);
+            }
+            if (isset($entry['messaging'])) {
+                $this->processEntry($entry, $autoReply);
+            }
         }
 
         return response('EVENT_RECEIVED');
