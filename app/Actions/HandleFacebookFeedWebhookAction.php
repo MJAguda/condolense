@@ -49,6 +49,11 @@ class HandleFacebookFeedWebhookAction
                 continue;
             }
 
+            $postId = $value['post_id'] ?? null;
+            $sourceUrl = $postId
+                ? 'https://www.facebook.com/'.$pageId.'/posts/'.explode('_', $postId, 2)[1]
+                : null;
+
             $post = Post::create([
                 'user_id' => $agent->id,
                 'source' => 'facebook',
@@ -57,6 +62,7 @@ class HandleFacebookFeedWebhookAction
                 'author_name' => $value['from']['name'] ?? 'Facebook User',
                 'content' => $content,
                 'posted_at' => Carbon::createFromTimestamp($value['created_time']),
+                'source_url' => $sourceUrl,
             ]);
 
             try {
