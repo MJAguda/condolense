@@ -11,6 +11,7 @@ use App\Models\Lead;
 use App\Models\MessengerThread;
 use App\Models\Project;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Str;
 
 Route::get('/', fn () => view('dashboard'))->name('dashboard')->middleware('auth');
 
@@ -79,11 +80,59 @@ Route::middleware('auth')->group(function () {
         ]);
     })->name('leads.unread-count');
 
+    Route::get('/api/leads/unread', function () {
+        $items = Lead::with('latestPost')
+            ->where('user_id', auth()->id())
+            ->whereNull('read_at')
+            ->latest()
+            ->limit(10)
+            ->get()
+            ->map(fn ($lead) => [
+                'id' => $lead->id,
+                'author_name' => $lead->author_name,
+                'snippet' => $lead->latestPost?->content ? Str::limit($lead->latestPost->content, 80) : null,
+                'created_at' => $lead->created_at,
+            ]);
+
+        return response()->json([
+            'count' => Lead::where('user_id', auth()->id())->whereNull('read_at')->count(),
+            'items' => $items,
+        ]);
+    })->name('leads.unread');
+
     Route::get('/api/messenger/unread-count', function () {
         return response()->json([
             'count' => MessengerThread::where('user_id', auth()->id())->whereNull('read_at')->count(),
         ]);
     })->name('messenger.unread-count');
+
+    Route::get('/api/messenger/unread', function () {
+        $items = MessengerThread::where('user_id', auth()->id())
+            ->whereNull('read_at')
+            ->latest()
+            ->limit(10)
+            ->get()
+            ->map(fn ($thread) => [
+                'id' => $thread->id,
+                'sender_name' => $thread->sender_name,
+                'snippet' => $thread->message ? Str::limit($thread->message, 80) : null,
+                'received_at' => $thread->received_at,
+            ]);
+
+        return response()->json([
+            'count' => MessengerThread::where('user_id', auth()->id())->whereNull('read_at')->count(),
+            'items' => $items,
+        ]);
+    })->name('messenger.unread');
+
+    Route::post('/api/messenger/threads/{thread}/mark-read', function (MessengerThread $thread) {
+        abort_if($thread->user_id !== auth()->id(), 403);
+        $thread->update(['read_at' => now()]);
+
+        return response()->json([
+            'count' => MessengerThread::where('user_id', auth()->id())->whereNull('read_at')->count(),
+        ]);
+    })->name('messenger.thread.mark-read');
 });
 
 // Facebook Messenger webhook — no auth, CSRF excluded in bootstrap/app.php
