@@ -56,7 +56,7 @@
                                  this.leadsCount = Math.max(0, this.leadsCount - 1);
                                  this.leadsItems = this.leadsItems.filter(i => i.id !== item.id);
                                  fetch('/api/leads/' + item.id + '/read', { headers: { 'Accept': 'application/json' } });
-                                 window.location.href = '/leads';
+                                 window.location.href = '/leads?lead=' + item.id;
                              },
                              markMessengerRead(item) {
                                  this.messengerCount = Math.max(0, this.messengerCount - 1);

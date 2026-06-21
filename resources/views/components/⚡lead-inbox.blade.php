@@ -3,12 +3,16 @@
 use App\Models\Lead;
 use App\Models\Post;
 use Livewire\Attributes\Computed;
+use Livewire\Attributes\Url;
 use Livewire\Component;
 use Livewire\WithPagination;
 
 new class extends Component
 {
     use WithPagination;
+
+    #[Url]
+    public ?int $lead = null;
 
     public string $signal = 'buyer';
 
@@ -26,31 +30,43 @@ new class extends Component
 
     public function updatedSignal(): void
     {
+        $this->lead = null;
         $this->resetPage();
     }
 
     public function updatedFilter(): void
     {
+        $this->lead = null;
         $this->resetPage();
     }
 
     public function updatedMinScore(): void
     {
+        $this->lead = null;
         $this->resetPage();
     }
 
     public function updatedLocation(): void
     {
+        $this->lead = null;
         $this->resetPage();
     }
 
     public function updatedUnitType(): void
     {
+        $this->lead = null;
         $this->resetPage();
     }
 
     public function updatedUrgency(): void
     {
+        $this->lead = null;
+        $this->resetPage();
+    }
+
+    public function clearLeadFocus(): void
+    {
+        $this->lead = null;
         $this->resetPage();
     }
 
@@ -71,14 +87,19 @@ new class extends Component
     public function leads()
     {
         $query = Lead::where('user_id', auth()->id())
-            ->with(['latestPost', 'posts' => fn ($q) => $q->orderBy('posted_at')])
-            ->whereHas('posts', function ($q) {
-                $q->when($this->signal !== 'all', fn ($q2) => $q2->where('ai_signal', $this->signal))
-                    ->where('ai_score', '>=', (int) $this->minScore)
-                    ->when($this->location, fn ($q2) => $q2->whereJsonContains('ai_locations', $this->location))
-                    ->when($this->unitType, fn ($q2) => $q2->where('ai_unit_type', $this->unitType))
-                    ->when($this->urgency, fn ($q2) => $q2->where('ai_urgency', $this->urgency));
-            })
+            ->with(['latestPost', 'posts' => fn ($q) => $q->orderBy('posted_at')]);
+
+        if ($this->lead) {
+            return $query->where('id', $this->lead)->paginate(10);
+        }
+
+        $query->whereHas('posts', function ($q) {
+            $q->when($this->signal !== 'all', fn ($q2) => $q2->where('ai_signal', $this->signal))
+                ->where('ai_score', '>=', (int) $this->minScore)
+                ->when($this->location, fn ($q2) => $q2->whereJsonContains('ai_locations', $this->location))
+                ->when($this->unitType, fn ($q2) => $q2->where('ai_unit_type', $this->unitType))
+                ->when($this->urgency, fn ($q2) => $q2->where('ai_urgency', $this->urgency));
+        })
             ->when($this->filter !== 'all', fn ($q) => $q->where('status', $this->filter));
 
         return $this->sortBy === 'score'
@@ -94,6 +115,14 @@ new class extends Component
 ?>
 
 <div>
+    {{-- Single-lead focus banner --}}
+    @if($lead)
+        <div class="flex items-center justify-between mb-4 px-4 py-2.5 rounded-lg text-sm" style="background:#FEF3C7;border:1px solid #FCD34D;color:#92400E;">
+            <span>Showing lead from notification.</span>
+            <button wire:click="clearLeadFocus" class="font-medium underline hover:no-underline" style="color:#92400E;">Show all leads</button>
+        </div>
+    @endif
+
     {{-- Filters --}}
     <div class="flex flex-wrap gap-3 mb-4 items-center">
         <div class="flex rounded-lg border border-gray-200 overflow-hidden text-sm">
