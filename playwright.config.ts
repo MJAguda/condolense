@@ -38,16 +38,6 @@ export default defineConfig({
         timeout: 300_000,
         env: {
             APP_ENV: 'e2e',
-            APP_URL: 'http://127.0.0.1:8001',
-            DB_CONNECTION: 'sqlite',
-            DB_DATABASE: '/tmp/condolense_e2e.sqlite',
-            // .env.example uses SESSION_DRIVER=database and CACHE_STORE=database.
-            // The sessions/cache tables don't exist until migrations run (inside the
-            // setup test), so every health-check request would 500 and Playwright
-            // would never see the server as "ready". Use file drivers instead.
-            SESSION_DRIVER: 'file',
-            CACHE_STORE: 'file',
-            GROQ_API_KEY: process.env.GROQ_API_KEY ?? 'fake-key-e2e',
         },
     },
 });
