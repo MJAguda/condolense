@@ -1,7 +1,7 @@
 import { test, expect, type Page, type Locator } from '@playwright/test';
 
-// The bell badge — x-text="count" is unique to this element in the nav layout
-const BADGE = 'span[x-text="count"]';
+// The bell badge — x-text="leadsCount" is unique to this element in the nav layout
+const BADGE = 'span[x-text="leadsCount"]';
 
 // Lead card root elements have x-data="{ open: false }" — unique to lead cards
 function leadCard(page: Page, contentPattern: RegExp): Locator {
