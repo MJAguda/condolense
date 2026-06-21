@@ -261,9 +261,20 @@ new class extends Component
     @php
         $lineLabels = array_keys($this->salesStats['monthly_sales']);
         $lineValues = array_values($this->salesStats['monthly_sales']);
-        $sourceLabels = $this->postStats['by_source']->keys()->toArray();
-        $sourceValues = $this->postStats['by_source']->values()->toArray();
-        $sourceColors = ['#0F766E', '#3b82f6', '#f59e0b', '#8b5cf6', '#f87171'];
+        // Split Facebook by page name; keep other sources (reddit, telegram, etc.) as-is
+        $combinedSources = $this->postStats['by_source']->except(['facebook'])->toArray();
+        foreach ($this->byPage as $pageName => $count) {
+            $combinedSources[$pageName] = $count;
+        }
+        // Legacy Facebook posts with no page_name yet
+        $facebookTotal = $this->postStats['by_source']['facebook'] ?? 0;
+        $namedTotal = array_sum($this->byPage);
+        if ($facebookTotal > $namedTotal) {
+            $combinedSources['Facebook'] = $facebookTotal - $namedTotal;
+        }
+        $sourceLabels = array_keys($combinedSources);
+        $sourceValues = array_values($combinedSources);
+        $sourceColors = ['#0F766E', '#3b82f6', '#f59e0b', '#8b5cf6', '#f87171', '#a78bfa', '#fb7185'];
     @endphp
     <div style="display:grid; grid-template-columns:1fr 1fr; gap:1rem;" class="mb-4">
 
@@ -342,6 +353,7 @@ new class extends Component
                             },
                             options: {
                                 responsive: true,
+                                maintainAspectRatio: false,
                                 plugins: {
                                     legend: { position: 'bottom', labels: { padding: 12, font: { size: 12 } } }
                                 }
@@ -349,7 +361,9 @@ new class extends Component
                         });
                     }
                 }" x-init="init()">
-                    <canvas x-ref="canvas" height="180"></canvas>
+                    <div style="height:400px; position:relative;">
+                        <canvas x-ref="canvas"></canvas>
+                    </div>
                 </div>
             @endif
         </div>
