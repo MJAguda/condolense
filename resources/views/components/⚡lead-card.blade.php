@@ -6,6 +6,7 @@ use App\Exceptions\GroqRateLimitException;
 use App\Models\Lead;
 use App\Models\Post;
 use App\Services\FacebookService;
+use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Collection;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Locked;
@@ -34,6 +35,10 @@ new class extends Component
 
     public string $conversationUrl = '';
 
+    public string $followUpAt = '';
+
+    public string $followUpNote = '';
+
     public function mount(Lead $lead): void
     {
         $this->lead = $lead;
@@ -43,6 +48,29 @@ new class extends Component
             $this->draftedMessage = $lead->drafted_message;
             $this->showDraft = true;
         }
+
+        $this->followUpAt = $lead->follow_up_at?->format('Y-m-d') ?? '';
+        $this->followUpNote = $lead->follow_up_note ?? '';
+    }
+
+    public function updateTemperature(string $temperature): void
+    {
+        if (! in_array($temperature, ['cold', 'warm', 'hot', ''])) {
+            return;
+        }
+
+        $this->lead->update(['temperature' => $temperature ?: null]);
+        $this->lead->refresh();
+    }
+
+    public function saveFollowUp(): void
+    {
+        $this->lead->update([
+            'follow_up_at' => $this->followUpAt ? Carbon::parse($this->followUpAt) : null,
+            'follow_up_note' => $this->followUpNote ?: null,
+        ]);
+        $this->lead->refresh();
+        $this->followUpAt = $this->lead->follow_up_at?->format('Y-m-d') ?? '';
     }
 
     #[Computed]
@@ -255,6 +283,19 @@ new class extends Component
                     @endif
                 </span>
 
+                @if($lead->temperature)
+                    @php
+                        $tempStyle = match($lead->temperature) {
+                            'hot'  => 'background:#fee2e2;color:#991b1b;',
+                            'warm' => 'background:#fef3c7;color:#92400e;',
+                            'cold' => 'background:#dbeafe;color:#1e40af;',
+                        };
+                    @endphp
+                    <span style="font-size:0.6875rem;font-weight:600;padding:0.15rem 0.5rem;border-radius:999px;{{ $tempStyle }}">
+                        {{ ucfirst($lead->temperature) }}
+                    </span>
+                @endif
+
                 @if($lead->posts->count() > 1)
                     <button x-on:click="open = !open"
                             class="inline-flex items-center gap-1 text-xs bg-indigo-50 text-indigo-600 hover:bg-indigo-100 px-2 py-0.5 rounded-full transition">
@@ -393,6 +434,36 @@ new class extends Component
                     <option value="{{ $val }}" @selected($lead->status === $val)>{{ $lbl }}</option>
                 @endforeach
             </select>
+
+            <select wire:change="updateTemperature($event.target.value)"
+                    class="text-sm border border-gray-200 rounded-lg px-2 py-1.5 text-gray-700">
+                <option value="" @selected(! $lead->temperature)>— Temp —</option>
+                <option value="cold" @selected($lead->temperature === 'cold')>🔵 Cold</option>
+                <option value="warm" @selected($lead->temperature === 'warm')>🟡 Warm</option>
+                <option value="hot"  @selected($lead->temperature === 'hot')>🔴 Hot</option>
+            </select>
+        </div>
+
+        {{-- Follow-up scheduling --}}
+        <div class="mt-3 flex flex-wrap items-end gap-3">
+            <div>
+                <label class="block text-xs text-gray-400 mb-1">Follow-up date</label>
+                @php $isOverdue = $lead->follow_up_at && $lead->follow_up_at->lt(now()->startOfDay()); @endphp
+                <input type="date" wire:model="followUpAt"
+                       class="text-sm border rounded-lg px-2 py-1.5 text-gray-700"
+                       style="{{ $isOverdue ? 'border-color:#ef4444;color:#dc2626;' : 'border-color:#e5e7eb;' }}">
+            </div>
+            <div class="flex-1 min-w-40">
+                <label class="block text-xs text-gray-400 mb-1">Follow-up note</label>
+                <input type="text" wire:model="followUpNote" placeholder="e.g. Call to confirm viewing"
+                       class="w-full text-sm border border-gray-200 rounded-lg px-2 py-1.5 text-gray-700">
+            </div>
+            <button wire:click="saveFollowUp" class="text-sm border border-gray-200 text-gray-600 hover:bg-gray-50 px-3 py-1.5 rounded-lg transition">
+                Save
+            </button>
+            @if($isOverdue)
+                <span class="text-xs font-semibold" style="color:#dc2626;">Overdue</span>
+            @endif
         </div>
 
         @if($showDraft && $draftedMessage)
