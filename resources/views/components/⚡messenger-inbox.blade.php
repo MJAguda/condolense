@@ -1,7 +1,6 @@
 <?php
 
 use App\Actions\AnswerContractQueryAction;
-use App\Actions\PullMessengerAction;
 use App\Exceptions\GroqRateLimitException;
 use App\Models\MessengerThread;
 use App\Models\Project;
@@ -12,8 +11,6 @@ use Livewire\Component;
 
 new class extends Component
 {
-    public bool $pulling = false;
-
     public ?int $linkingThreadId = null;
 
     public string $selectedUnitId = '';
@@ -50,21 +47,6 @@ new class extends Component
                 })->all();
             })
             ->all();
-    }
-
-    public function pullMessages(PullMessengerAction $action): void
-    {
-        $this->pulling = true;
-
-        try {
-            $result = $action->execute(auth()->user());
-            session()->flash('pull_result', "Pulled {$result['pulled']} new message(s), skipped {$result['skipped']} duplicate(s).");
-        } catch (Throwable $e) {
-            session()->flash('pull_error', 'Error: '.$e->getMessage());
-        } finally {
-            $this->pulling = false;
-            unset($this->threads);
-        }
     }
 
     public function startLinkUnit(int $threadId): void
@@ -133,35 +115,14 @@ new class extends Component
 
 <div>
     {{-- Header bar --}}
-    <div class="flex items-center justify-between mb-6">
-        <div>
-            @if(session('pull_result'))
-                <span class="text-sm text-green-600">{{ session('pull_result') }}</span>
-            @elseif(session('pull_error'))
-                <span class="text-sm text-red-600">{{ session('pull_error') }}</span>
-            @endif
+    @if(auth()->user()->facebookPages->isEmpty())
+        <div class="flex items-center justify-end mb-6">
+            <a href="{{ route('profile') }}"
+               class="text-xs text-amber-600 bg-amber-50 border border-amber-200 px-3 py-1.5 rounded-lg hover:bg-amber-100 transition">
+                Connect your Facebook Page on your profile to receive messages →
+            </a>
         </div>
-        <div class="flex items-center gap-3">
-            @if(!auth()->user()->facebook_page_access_token)
-                <a href="{{ route('profile') }}"
-                   class="text-xs text-amber-600 bg-amber-50 border border-amber-200 px-3 py-1.5 rounded-lg hover:bg-amber-100 transition">
-                    Connect your Facebook Page on your profile to enable pulling →
-                </a>
-            @else
-                <button wire:click="pullMessages"
-                        wire:loading.attr="disabled"
-                        class="inline-flex items-center gap-2 bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white text-sm font-semibold px-4 py-2 rounded-lg transition">
-                    <span wire:loading.remove wire:target="pullMessages">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="inline -mt-0.5">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0 3.181 3.183a8.25 8.25 0 0 0 13.803-3.7M4.031 9.865a8.25 8.25 0 0 1 13.803-3.7l3.181 3.182m0-4.991v4.99" />
-                        </svg>
-                        Pull from Facebook
-                    </span>
-                    <span wire:loading wire:target="pullMessages">Pulling...</span>
-                </button>
-            @endif
-        </div>
-    </div>
+    @endif
 
     {{-- Thread list --}}
     @php $threads = $this->threads; @endphp
@@ -172,7 +133,7 @@ new class extends Component
                 <path stroke-linecap="round" stroke-linejoin="round" d="M8.625 9.75a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Zm0 0H8.25m4.125 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Zm0 0H12m4.125 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Zm0 0h-.375m-13.5 3.01c0 1.6 1.123 2.994 2.707 3.227 1.087.16 2.185.283 3.293.369V21l4.184-4.183a1.14 1.14 0 0 1 .778-.332 48.294 48.294 0 0 0 5.83-.498c1.585-.233 2.708-1.626 2.708-3.228V6.741c0-1.602-1.123-2.995-2.707-3.228A48.394 48.394 0 0 0 12 3c-2.392 0-4.744.175-7.043.513C3.373 3.746 2.25 5.14 2.25 6.741v6.018Z" />
             </svg>
             <p class="text-gray-400 text-sm">No Messenger messages yet.</p>
-            <p class="text-gray-400 text-xs mt-1">Click "Pull from Facebook" to fetch messages from your Page inbox.</p>
+            <p class="text-gray-400 text-xs mt-1">Messages sent to your connected Facebook Page will appear here automatically.</p>
         </div>
     @else
         <div class="space-y-4">
