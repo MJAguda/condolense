@@ -20,11 +20,13 @@ class Lead extends Model
         'source',
         'author_name',
         'status',
+        'temperature',
         'drafted_message',
         'drafted_at',
         'read_at',
         'notes',
         'follow_up_at',
+        'follow_up_note',
     ];
 
     protected function casts(): array

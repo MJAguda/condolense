@@ -46,4 +46,19 @@ class LeadFactory extends Factory
             'drafted_at' => now(),
         ]);
     }
+
+    public function hot(): static
+    {
+        return $this->state(['temperature' => 'hot']);
+    }
+
+    public function warm(): static
+    {
+        return $this->state(['temperature' => 'warm']);
+    }
+
+    public function cold(): static
+    {
+        return $this->state(['temperature' => 'cold']);
+    }
 }
