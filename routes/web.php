@@ -8,6 +8,7 @@ use App\Http\Controllers\SocialAuthController;
 use App\Http\Controllers\UnitController;
 use App\Http\Controllers\WebhookController;
 use App\Models\Lead;
+use App\Models\MessengerThread;
 use App\Models\Project;
 use Illuminate\Support\Facades\Route;
 
@@ -31,7 +32,11 @@ Route::middleware('auth')->group(function () {
     Route::get('/leads', LeadInboxController::class)->name('leads');
     Route::get('/sales', fn () => view('sales'))->name('sales');
     Route::get('/campaigns', fn () => view('campaigns'))->name('campaigns');
-    Route::get('/messenger', fn () => view('messenger'))->name('messenger');
+    Route::get('/messenger', function () {
+        MessengerThread::where('user_id', auth()->id())->whereNull('read_at')->update(['read_at' => now()]);
+
+        return view('messenger');
+    })->name('messenger');
     Route::post('/leads/{post}/draft', [LeadController::class, 'draft'])->name('leads.draft');
     Route::patch('/leads/{lead}/status', [LeadController::class, 'status'])->name('leads.status');
 
@@ -73,6 +78,12 @@ Route::middleware('auth')->group(function () {
             'count' => Lead::where('user_id', auth()->id())->whereNull('read_at')->count(),
         ]);
     })->name('leads.unread-count');
+
+    Route::get('/api/messenger/unread-count', function () {
+        return response()->json([
+            'count' => MessengerThread::where('user_id', auth()->id())->whereNull('read_at')->count(),
+        ]);
+    })->name('messenger.unread-count');
 });
 
 // Facebook Messenger webhook — no auth, CSRF excluded in bootstrap/app.php
