@@ -27,6 +27,16 @@ class MessengerThreadFactory extends Factory
         ];
     }
 
+    public function unread(): static
+    {
+        return $this->state(['read_at' => null]);
+    }
+
+    public function read(): static
+    {
+        return $this->state(['read_at' => now()]);
+    }
+
     public function withUnit(): static
     {
         return $this->state(fn (array $attributes) => [

@@ -20,6 +20,7 @@ class MessengerThread extends Model
         'sender_id',
         'message',
         'received_at',
+        'read_at',
         'unit_id',
         'ai_reply',
     ];
@@ -28,6 +29,7 @@ class MessengerThread extends Model
     {
         return [
             'received_at' => 'datetime',
+            'read_at' => 'datetime',
         ];
     }
 

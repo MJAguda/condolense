@@ -4,6 +4,7 @@
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
         <title>{{ $title ?? 'CondoLense' }}</title>
+        <meta name="csrf-token" content="{{ csrf_token() }}">
         <link rel="preconnect" href="https://fonts.googleapis.com">
         <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
         <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;500;600;700&family=Josefin+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;1,300;1,400&display=swap" rel="stylesheet">
@@ -23,47 +24,151 @@
                     @auth
                     @livewire('global-search')
 
-                    <div class="relative inline-block"
-                         x-data="{ count: 0 }"
+                    <div class="flex items-center gap-4"
+                         x-data="{
+                             leadsCount: 0, leadsOpen: false, leadsItems: [], leadsLoading: false,
+                             messengerCount: 0, messengerOpen: false, messengerItems: [], messengerLoading: false,
+                             async fetchLeads() {
+                                 this.leadsLoading = true;
+                                 const d = await fetch('/api/leads/unread').then(r => r.json());
+                                 this.leadsItems = d.items;
+                                 this.leadsCount = d.count;
+                                 this.leadsLoading = false;
+                             },
+                             async fetchMessenger() {
+                                 this.messengerLoading = true;
+                                 const d = await fetch('/api/messenger/unread').then(r => r.json());
+                                 this.messengerItems = d.items;
+                                 this.messengerCount = d.count;
+                                 this.messengerLoading = false;
+                             },
+                             toggleLeads() {
+                                 this.messengerOpen = false;
+                                 this.leadsOpen = !this.leadsOpen;
+                                 if (this.leadsOpen) { this.fetchLeads(); }
+                             },
+                             toggleMessenger() {
+                                 this.leadsOpen = false;
+                                 this.messengerOpen = !this.messengerOpen;
+                                 if (this.messengerOpen) { this.fetchMessenger(); }
+                             },
+                             markLeadRead(item) {
+                                 this.leadsCount = Math.max(0, this.leadsCount - 1);
+                                 this.leadsItems = this.leadsItems.filter(i => i.id !== item.id);
+                                 fetch('/api/leads/' + item.id + '/read', { headers: { 'Accept': 'application/json' } });
+                                 window.location.href = '/leads';
+                             },
+                             markMessengerRead(item) {
+                                 this.messengerCount = Math.max(0, this.messengerCount - 1);
+                                 this.messengerItems = this.messengerItems.filter(i => i.id !== item.id);
+                                 const token = document.querySelector('meta[name=csrf-token]').content;
+                                 fetch('/api/messenger/threads/' + item.id + '/mark-read', {
+                                     method: 'POST',
+                                     headers: { 'X-CSRF-TOKEN': token, 'Accept': 'application/json' }
+                                 });
+                                 window.location.href = '/messenger';
+                             },
+                             relativeTime(ts) {
+                                 if (!ts) return '';
+                                 const diff = Math.floor((Date.now() - new Date(ts).getTime()) / 1000);
+                                 if (diff < 60) return 'just now';
+                                 if (diff < 3600) return Math.floor(diff / 60) + 'm ago';
+                                 if (diff < 86400) return Math.floor(diff / 3600) + 'h ago';
+                                 return Math.floor(diff / 86400) + 'd ago';
+                             }
+                         }"
                          x-init="
-                             fetch('/api/leads/unread-count').then(r => r.json()).then(d => count = d.count);
-                             setInterval(() => fetch('/api/leads/unread-count').then(r => r.json()).then(d => count = d.count), 30000);
+                             fetch('/api/leads/unread-count').then(r => r.json()).then(d => leadsCount = d.count);
+                             fetch('/api/messenger/unread-count').then(r => r.json()).then(d => messengerCount = d.count);
+                             setInterval(() => fetch('/api/leads/unread-count').then(r => r.json()).then(d => leadsCount = d.count), 30000);
+                             setInterval(() => fetch('/api/messenger/unread-count').then(r => r.json()).then(d => messengerCount = d.count), 30000);
                          "
-                         x-on:lead-read.window="count = $event.detail.count ?? Math.max(0, count - 1)">
-                        <a href="{{ route('leads') }}"
-                           title="Lead Inbox"
-                           style="color:{{ request()->routeIs('leads') ? '#0F766E' : '#6b7280' }};"
-                           class="cursor-pointer">
-                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" width="22" height="22">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M14.857 17.082a23.848 23.848 0 0 0 5.454-1.31A8.967 8.967 0 0 1 18 9.75V9A6 6 0 0 0 6 9v.75a8.967 8.967 0 0 1-2.312 6.022c1.733.64 3.56 1.085 5.455 1.31m5.714 0a24.255 24.255 0 0 1-5.714 0m5.714 0a3 3 0 1 1-5.715 0" />
-                            </svg>
-                        </a>
-                        <span x-show="count > 0"
-                              x-text="count"
-                              style="display:none;background:#2563eb;"
-                              class="absolute -top-1.5 -right-1.5 text-white text-xs font-bold px-1.5 py-0.5 rounded-full min-w-[1.25rem] text-center leading-none pointer-events-none">
-                        </span>
-                    </div>
+                         x-on:lead-read.window="leadsCount = $event.detail.count ?? Math.max(0, leadsCount - 1)"
+                         @click.outside="leadsOpen = false; messengerOpen = false">
 
-                    <div class="relative inline-block"
-                         x-data="{ count: 0 }"
-                         x-init="
-                             fetch('/api/messenger/unread-count').then(r => r.json()).then(d => count = d.count);
-                             setInterval(() => fetch('/api/messenger/unread-count').then(r => r.json()).then(d => count = d.count), 30000);
-                         ">
-                        <a href="{{ route('messenger') }}"
-                           title="Messenger"
-                           style="color:{{ request()->routeIs('messenger') ? '#0F766E' : '#6b7280' }};"
-                           class="cursor-pointer">
-                            <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" width="22" height="22">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M8.625 9.75a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Zm0 0H8.25m4.125 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Zm0 0H12m4.125 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Zm0 0h-.375m-13.5 3.01c0 1.6 1.123 2.994 2.707 3.227 1.087.16 2.185.283 3.293.369V21l4.184-4.183a1.14 1.14 0 0 1 .778-.332 48.294 48.294 0 0 0 5.83-.498c1.585-.233 2.708-1.626 2.708-3.228V6.741c0-1.602-1.123-2.995-2.707-3.228A48.394 48.394 0 0 0 12 3c-2.392 0-4.744.175-7.043.513C3.373 3.746 2.25 5.14 2.25 6.741v6.018Z" />
-                            </svg>
-                        </a>
-                        <span x-show="count > 0"
-                              x-text="count"
-                              style="display:none;background:#2563eb;"
-                              class="absolute -top-1.5 -right-1.5 text-white text-xs font-bold px-1.5 py-0.5 rounded-full min-w-[1.25rem] text-center leading-none pointer-events-none">
-                        </span>
+                        {{-- Bell icon (Leads) --}}
+                        <div class="relative">
+                            <button @click="toggleLeads()" title="Lead Inbox"
+                                    style="color:{{ request()->routeIs('leads') ? '#0F766E' : '#6b7280' }};"
+                                    class="cursor-pointer flex items-center">
+                                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" width="22" height="22">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M14.857 17.082a23.848 23.848 0 0 0 5.454-1.31A8.967 8.967 0 0 1 18 9.75V9A6 6 0 0 0 6 9v.75a8.967 8.967 0 0 1-2.312 6.022c1.733.64 3.56 1.085 5.455 1.31m5.714 0a24.255 24.255 0 0 1-5.714 0m5.714 0a3 3 0 1 1-5.715 0" />
+                                </svg>
+                            </button>
+                            <span x-show="leadsCount > 0"
+                                  x-text="leadsCount"
+                                  style="display:none;background:#2563eb;"
+                                  class="absolute -top-1.5 -right-1.5 text-white text-xs font-bold px-1.5 py-0.5 rounded-full min-w-[1.25rem] text-center leading-none pointer-events-none">
+                            </span>
+
+                            <div x-show="leadsOpen"
+                                 x-transition:enter="transition ease-out duration-100"
+                                 x-transition:enter-start="opacity-0 scale-95"
+                                 x-transition:enter-end="opacity-100 scale-100"
+                                 style="display:none;position:absolute;right:0;top:calc(100% + 0.5rem);width:20rem;background:white;border:1px solid #e2e8f0;border-radius:0.75rem;box-shadow:0 10px 15px -3px rgba(0,0,0,0.1);z-index:100;">
+                                <div style="padding:0.75rem 1rem;border-bottom:1px solid #f1f5f9;display:flex;justify-content:space-between;align-items:center;">
+                                    <span style="font-size:0.875rem;font-weight:600;color:#374151;">Unread Leads</span>
+                                    <a href="/leads" style="font-size:0.75rem;color:#0F766E;text-decoration:none;">View all</a>
+                                </div>
+                                <div x-show="leadsLoading" style="padding:1.5rem;text-align:center;color:#9ca3af;font-size:0.875rem;">Loading…</div>
+                                <div x-show="!leadsLoading && leadsItems.length === 0" style="padding:1.5rem;text-align:center;color:#9ca3af;font-size:0.875rem;">No unread leads</div>
+                                <div x-show="!leadsLoading && leadsItems.length > 0">
+                                    <template x-for="item in leadsItems" :key="item.id">
+                                        <div @click="markLeadRead(item)"
+                                             style="padding:0.75rem 1rem;cursor:pointer;border-bottom:1px solid #f8fafc;"
+                                             onmouseover="this.style.background='#f8fafc'" onmouseout="this.style.background='transparent'">
+                                            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.2rem;">
+                                                <span style="font-size:0.8125rem;font-weight:600;color:#111827;" x-text="item.author_name"></span>
+                                                <span style="font-size:0.6875rem;color:#9ca3af;flex-shrink:0;margin-left:0.5rem;" x-text="relativeTime(item.created_at)"></span>
+                                            </div>
+                                            <span style="font-size:0.75rem;color:#6b7280;display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;" x-text="item.snippet || 'No content'"></span>
+                                        </div>
+                                    </template>
+                                </div>
+                            </div>
+                        </div>
+
+                        {{-- Message icon (Messenger) --}}
+                        <div class="relative">
+                            <button @click="toggleMessenger()" title="Messenger"
+                                    style="color:{{ request()->routeIs('messenger') ? '#0F766E' : '#6b7280' }};"
+                                    class="cursor-pointer flex items-center">
+                                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" width="22" height="22">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M8.625 9.75a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Zm0 0H8.25m4.125 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Zm0 0H12m4.125 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Zm0 0h-.375m-13.5 3.01c0 1.6 1.123 2.994 2.707 3.227 1.087.16 2.185.283 3.293.369V21l4.184-4.183a1.14 1.14 0 0 1 .778-.332 48.294 48.294 0 0 0 5.83-.498c1.585-.233 2.708-1.626 2.708-3.228V6.741c0-1.602-1.123-2.995-2.707-3.228A48.394 48.394 0 0 0 12 3c-2.392 0-4.744.175-7.043.513C3.373 3.746 2.25 5.14 2.25 6.741v6.018Z" />
+                                </svg>
+                            </button>
+                            <span x-show="messengerCount > 0"
+                                  x-text="messengerCount"
+                                  style="display:none;background:#2563eb;"
+                                  class="absolute -top-1.5 -right-1.5 text-white text-xs font-bold px-1.5 py-0.5 rounded-full min-w-[1.25rem] text-center leading-none pointer-events-none">
+                            </span>
+
+                            <div x-show="messengerOpen"
+                                 x-transition:enter="transition ease-out duration-100"
+                                 x-transition:enter-start="opacity-0 scale-95"
+                                 x-transition:enter-end="opacity-100 scale-100"
+                                 style="display:none;position:absolute;right:0;top:calc(100% + 0.5rem);width:20rem;background:white;border:1px solid #e2e8f0;border-radius:0.75rem;box-shadow:0 10px 15px -3px rgba(0,0,0,0.1);z-index:100;">
+                                <div style="padding:0.75rem 1rem;border-bottom:1px solid #f1f5f9;display:flex;justify-content:space-between;align-items:center;">
+                                    <span style="font-size:0.875rem;font-weight:600;color:#374151;">Unread Messages</span>
+                                    <a href="/messenger" style="font-size:0.75rem;color:#0F766E;text-decoration:none;">View all</a>
+                                </div>
+                                <div x-show="messengerLoading" style="padding:1.5rem;text-align:center;color:#9ca3af;font-size:0.875rem;">Loading…</div>
+                                <div x-show="!messengerLoading && messengerItems.length === 0" style="padding:1.5rem;text-align:center;color:#9ca3af;font-size:0.875rem;">No unread messages</div>
+                                <div x-show="!messengerLoading && messengerItems.length > 0">
+                                    <template x-for="item in messengerItems" :key="item.id">
+                                        <div @click="markMessengerRead(item)"
+                                             style="padding:0.75rem 1rem;cursor:pointer;border-bottom:1px solid #f8fafc;"
+                                             onmouseover="this.style.background='#f8fafc'" onmouseout="this.style.background='transparent'">
+                                            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.2rem;">
+                                                <span style="font-size:0.8125rem;font-weight:600;color:#111827;" x-text="item.sender_name"></span>
+                                                <span style="font-size:0.6875rem;color:#9ca3af;flex-shrink:0;margin-left:0.5rem;" x-text="relativeTime(item.received_at)"></span>
+                                            </div>
+                                            <span style="font-size:0.75rem;color:#6b7280;display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;" x-text="item.snippet || 'No message'"></span>
+                                        </div>
+                                    </template>
+                                </div>
+                            </div>
+                        </div>
                     </div>
 
                     <div class="relative" x-data="{ open: false }">
