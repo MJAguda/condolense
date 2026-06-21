@@ -211,7 +211,7 @@ class FacebookService
     {
         $response = Http::timeout(15)
             ->post(self::GRAPH_URL."/{$pageId}/subscribed_apps", [
-                'subscribed_fields' => 'feed',
+                'subscribed_fields' => 'feed,messages',
                 'access_token' => $pageAccessToken,
             ]);
 
