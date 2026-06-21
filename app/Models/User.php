@@ -26,9 +26,6 @@ class User extends Authenticatable
         'phone',
         'outreach_sample',
         'facebook_id',
-        'facebook_page_id',
-        'facebook_page_name',
-        'facebook_page_access_token',
         'google_sheet_url',
         'google_sheet_name',
     ];
@@ -41,7 +38,6 @@ class User extends Authenticatable
     protected $hidden = [
         'password',
         'remember_token',
-        'facebook_page_access_token',
     ];
 
     /**
@@ -75,5 +71,10 @@ class User extends Authenticatable
     public function sales(): HasMany
     {
         return $this->hasMany(Sale::class);
+    }
+
+    public function facebookPages(): HasMany
+    {
+        return $this->hasMany(FacebookPage::class);
     }
 }

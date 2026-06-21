@@ -1,6 +1,7 @@
 <?php
 
 use App\Actions\ClassifyPostAction;
+use App\Models\FacebookPage;
 use App\Models\Post;
 use App\Models\User;
 
@@ -30,9 +31,13 @@ beforeEach(function () {
         ]],
     ];
 
-    $this->agent = User::factory()->create([
-        'facebook_page_id' => 'page_123',
-        'facebook_page_access_token' => 'fake-token',
+    $this->agent = User::factory()->create();
+
+    FacebookPage::factory()->create([
+        'user_id' => $this->agent->id,
+        'page_id' => 'page_123',
+        'page_name' => 'Test Realty Page',
+        'page_access_token' => 'fake-token',
     ]);
 });
 
@@ -57,6 +62,7 @@ test('valid feed comment creates a post and classifies it', function () {
     expect($post->source_id)->toBe('facebook_comment_comment_001');
     expect($post->author_name)->toBe('Maria Santos');
     expect($post->facebook_sender_id)->toBe('user_456');
+    expect($post->page_name)->toBe('Test Realty Page');
 });
 
 test('comment shorter than 30 characters is skipped', function () {

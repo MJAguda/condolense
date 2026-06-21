@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\FacebookPage;
 use App\Services\FacebookService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -11,6 +12,7 @@ use Illuminate\Support\Str;
 class SocialAuthController
 {
     public function __construct(private FacebookService $facebook) {}
+
     // ── Facebook Page OAuth ───────────────────────────────────────────────────
 
     public function facebookRedirect(Request $request): RedirectResponse
@@ -65,7 +67,7 @@ class SocialAuthController
             ? $longTokenResponse->json('access_token')
             : $shortLivedToken;
 
-        // Get the pages this user manages — Page Access Tokens are long-lived here
+        // Get all pages this user manages — Page Access Tokens are long-lived here
         $pagesResponse = Http::get('https://graph.facebook.com/v20.0/me/accounts', [
             'access_token' => $userToken,
             'fields' => 'id,name,access_token',
@@ -75,27 +77,40 @@ class SocialAuthController
             return redirect()->route('profile')->with('error', 'No Facebook Pages found on this account. Make sure you are an admin of at least one Page.');
         }
 
-        // Use the first page (agents typically manage one real estate page)
-        $page = $pagesResponse->json('data.0');
+        $user = auth()->user();
+        $connected = [];
 
-        auth()->user()->update([
-            'facebook_page_id' => $page['id'],
-            'facebook_page_name' => $page['name'],
-            'facebook_page_access_token' => $page['access_token'],
-        ]);
+        foreach ($pagesResponse->json('data') as $page) {
+            FacebookPage::updateOrCreate(
+                ['page_id' => $page['id']],
+                [
+                    'user_id' => $user->id,
+                    'page_name' => $page['name'],
+                    'page_access_token' => $page['access_token'],
+                ],
+            );
 
-        $this->facebook->subscribePageToWebhook($page['access_token'], $page['id']);
+            $this->facebook->subscribePageToWebhook($page['access_token'], $page['id']);
+            $connected[] = $page['name'];
+        }
 
-        return redirect()->route('profile')->with('success', 'Facebook Page "'.$page['name'].'" connected!');
+        $names = implode(', ', $connected);
+
+        return redirect()->route('profile')->with('success', count($connected) === 1
+            ? "Facebook Page \"{$names}\" connected!"
+            : count($connected).' Facebook Pages connected: '.$names.'.');
     }
 
-    public function facebookDisconnect(): RedirectResponse
+    public function facebookDisconnect(Request $request): RedirectResponse
     {
-        auth()->user()->update([
-            'facebook_page_id' => null,
-            'facebook_page_name' => null,
-            'facebook_page_access_token' => null,
-        ]);
+        $user = auth()->user();
+        $pageId = $request->input('page_id');
+
+        if ($pageId) {
+            FacebookPage::where('user_id', $user->id)->where('page_id', $pageId)->delete();
+        } else {
+            $user->facebookPages()->delete();
+        }
 
         return redirect()->route('profile')->with('success', 'Facebook Page disconnected.');
     }

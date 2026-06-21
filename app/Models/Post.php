@@ -18,6 +18,7 @@ class Post extends Model
         'source_id',
         'source_url',
         'facebook_sender_id',
+        'page_name',
         'author_name',
         'content',
         'posted_at',

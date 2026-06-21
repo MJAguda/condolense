@@ -4,8 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Actions\AutoReplyToClientAction;
 use App\Actions\HandleFacebookFeedWebhookAction;
+use App\Models\FacebookPage;
 use App\Models\MessengerThread;
-use App\Models\User;
 use App\Services\FacebookService;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -47,20 +47,18 @@ class WebhookController
     private function processEntry(array $entry, AutoReplyToClientAction $autoReply): void
     {
         $pageId = $entry['id'];
-        $agent = User::where('facebook_page_id', $pageId)
-            ->whereNotNull('facebook_page_access_token')
-            ->first();
+        $facebookPage = FacebookPage::where('page_id', $pageId)->first();
 
-        if (! $agent) {
+        if (! $facebookPage) {
             return;
         }
 
         foreach ($entry['messaging'] ?? [] as $event) {
-            $this->processEvent($event, $pageId, $agent, $autoReply);
+            $this->processEvent($event, $pageId, $facebookPage, $autoReply);
         }
     }
 
-    private function processEvent(array $event, string $pageId, User $agent, AutoReplyToClientAction $autoReply): void
+    private function processEvent(array $event, string $pageId, FacebookPage $facebookPage, AutoReplyToClientAction $autoReply): void
     {
         $text = $event['message']['text'] ?? null;
         $senderId = $event['sender']['id'] ?? null;
@@ -74,10 +72,10 @@ class WebhookController
             return;
         }
 
-        $senderName = $this->facebook->getSenderName($agent->facebook_page_access_token, $senderId);
+        $senderName = $this->facebook->getSenderName($facebookPage->page_access_token, $senderId);
 
         $thread = MessengerThread::create([
-            'user_id' => $agent->id,
+            'user_id' => $facebookPage->user_id,
             'facebook_thread_id' => $senderId,
             'facebook_message_id' => $messageId,
             'sender_name' => $senderName,
@@ -86,6 +84,6 @@ class WebhookController
             'received_at' => now(),
         ]);
 
-        $autoReply->execute($thread, $agent);
+        $autoReply->execute($thread, $facebookPage);
     }
 }

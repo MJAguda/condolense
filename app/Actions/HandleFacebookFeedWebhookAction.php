@@ -2,8 +2,8 @@
 
 namespace App\Actions;
 
+use App\Models\FacebookPage;
 use App\Models\Post;
-use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Log;
 
@@ -15,9 +15,9 @@ class HandleFacebookFeedWebhookAction
     {
         $pageId = $entry['id'];
 
-        $agent = User::where('facebook_page_id', $pageId)->first();
+        $facebookPage = FacebookPage::where('page_id', $pageId)->first();
 
-        if (! $agent) {
+        if (! $facebookPage) {
             return;
         }
 
@@ -45,7 +45,7 @@ class HandleFacebookFeedWebhookAction
 
             $sourceId = "facebook_comment_{$value['comment_id']}";
 
-            if (Post::where('source_id', $sourceId)->where('user_id', $agent->id)->exists()) {
+            if (Post::where('source_id', $sourceId)->where('user_id', $facebookPage->user_id)->exists()) {
                 continue;
             }
 
@@ -55,10 +55,11 @@ class HandleFacebookFeedWebhookAction
                 : null;
 
             $post = Post::create([
-                'user_id' => $agent->id,
+                'user_id' => $facebookPage->user_id,
                 'source' => 'facebook',
                 'source_id' => $sourceId,
                 'facebook_sender_id' => $senderId,
+                'page_name' => $facebookPage->page_name,
                 'author_name' => $value['from']['name'] ?? 'Facebook User',
                 'content' => $content,
                 'posted_at' => Carbon::createFromTimestamp($value['created_time']),

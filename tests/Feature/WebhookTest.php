@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\FacebookPage;
 use App\Models\MessengerThread;
 use App\Models\Unit;
 use App\Models\User;
@@ -51,9 +52,11 @@ test('new message from unknown sender creates thread and sends greeting', functi
         'graph.facebook.com/*' => Http::response(['name' => 'Juan dela Cruz'], 200),
     ]);
 
-    $agent = User::factory()->create([
-        'facebook_page_id' => 'page_001',
-        'facebook_page_access_token' => 'page-token',
+    $agent = User::factory()->create();
+    FacebookPage::factory()->create([
+        'user_id' => $agent->id,
+        'page_id' => 'page_001',
+        'page_access_token' => 'page-token',
     ]);
 
     $this->postJson(route('webhook.facebook.receive'), ($this->webhookPayload)(
@@ -77,9 +80,11 @@ test('message from sender with linked unit sends ai reply', function () {
         ], 200),
     ]);
 
-    $agent = User::factory()->create([
-        'facebook_page_id' => 'page_002',
-        'facebook_page_access_token' => 'page-token',
+    $agent = User::factory()->create();
+    FacebookPage::factory()->create([
+        'user_id' => $agent->id,
+        'page_id' => 'page_002',
+        'page_access_token' => 'page-token',
     ]);
 
     $unit = Unit::factory()->for($agent->projects()->create([
@@ -105,9 +110,11 @@ test('message from sender with linked unit sends ai reply', function () {
 test('duplicate message id is skipped', function () {
     Http::preventStrayRequests();
 
-    $agent = User::factory()->create([
-        'facebook_page_id' => 'page_003',
-        'facebook_page_access_token' => 'page-token',
+    $agent = User::factory()->create();
+    FacebookPage::factory()->create([
+        'user_id' => $agent->id,
+        'page_id' => 'page_003',
+        'page_access_token' => 'page-token',
     ]);
 
     MessengerThread::factory()->create([
@@ -127,9 +134,11 @@ test('duplicate message id is skipped', function () {
 test('echo message from page itself is skipped', function () {
     Http::preventStrayRequests();
 
-    User::factory()->create([
-        'facebook_page_id' => 'page_004',
-        'facebook_page_access_token' => 'page-token',
+    $agent = User::factory()->create();
+    FacebookPage::factory()->create([
+        'user_id' => $agent->id,
+        'page_id' => 'page_004',
+        'page_access_token' => 'page-token',
     ]);
 
     $this->postJson(route('webhook.facebook.receive'), ($this->webhookPayload)(

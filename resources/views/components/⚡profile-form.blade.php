@@ -194,39 +194,59 @@ new class extends Component
         </p>
 
         <div class="space-y-5">
-            {{-- Facebook Page --}}
-            <div class="flex items-center justify-between gap-4 py-4 border-b border-gray-100">
-                <div class="flex items-center gap-3">
-                    <img src="/logos/facebook.png" width="28" height="28" alt="Facebook">
-                    <div>
-                        <p class="text-sm font-medium text-gray-900">Facebook Page</p>
-                        @if(auth()->user()->facebook_page_access_token)
-                            <p class="text-xs text-green-600">
-                                Connected: <span class="font-semibold">{{ auth()->user()->facebook_page_name }}</span>
-                            </p>
-                        @elseif(config('services.facebook.business_app_id'))
-                            <p class="text-xs text-gray-400">Not connected — connect to pull Messenger messages</p>
-                        @else
-                            <p class="text-xs text-gray-400">Set FACEBOOK_APP_ID_BUSINESS in .env to enable</p>
-                        @endif
+            {{-- Facebook Pages --}}
+            @php $facebookPages = auth()->user()->facebookPages; @endphp
+            @if($facebookPages->isNotEmpty())
+                @foreach($facebookPages as $fbPage)
+                    <div class="flex items-center justify-between gap-4 py-4 border-b border-gray-100">
+                        <div class="flex items-center gap-3">
+                            <img src="/logos/facebook.png" width="28" height="28" alt="Facebook">
+                            <div>
+                                <p class="text-sm font-medium text-gray-900">Facebook Page</p>
+                                <p class="text-xs text-green-600">
+                                    Connected: <span class="font-semibold">{{ $fbPage->page_name }}</span>
+                                </p>
+                            </div>
+                        </div>
+                        <form method="POST" action="{{ route('auth.facebook.disconnect') }}">
+                            @csrf
+                            <input type="hidden" name="page_id" value="{{ $fbPage->page_id }}">
+                            <button type="submit"
+                                    class="text-xs text-red-500 hover:text-red-700 border border-red-200 hover:border-red-400 px-3 py-1.5 rounded-lg transition">
+                                Disconnect
+                            </button>
+                        </form>
                     </div>
-                </div>
-
-                @if(auth()->user()->facebook_page_access_token)
-                    <form method="POST" action="{{ route('auth.facebook.disconnect') }}">
-                        @csrf
-                        <button type="submit"
-                                class="text-xs text-red-500 hover:text-red-700 border border-red-200 hover:border-red-400 px-3 py-1.5 rounded-lg transition">
-                            Disconnect
-                        </button>
-                    </form>
-                @elseif(config('services.facebook.business_app_id'))
-                    <a href="{{ route('auth.facebook.redirect') }}"
-                       class="text-xs font-medium text-white bg-blue-600 hover:bg-blue-700 px-3 py-1.5 rounded-lg transition">
-                        Connect Facebook Page
-                    </a>
+                @endforeach
+                @if(config('services.facebook.business_app_id'))
+                    <div class="pt-3">
+                        <a href="{{ route('auth.facebook.redirect') }}"
+                           class="text-xs font-medium text-white bg-blue-600 hover:bg-blue-700 px-3 py-1.5 rounded-lg transition">
+                            + Connect Another Page
+                        </a>
+                    </div>
                 @endif
-            </div>
+            @else
+                <div class="flex items-center justify-between gap-4 py-4 border-b border-gray-100">
+                    <div class="flex items-center gap-3">
+                        <img src="/logos/facebook.png" width="28" height="28" alt="Facebook">
+                        <div>
+                            <p class="text-sm font-medium text-gray-900">Facebook Page</p>
+                            @if(config('services.facebook.business_app_id'))
+                                <p class="text-xs text-gray-400">Not connected — connect to pull Messenger messages</p>
+                            @else
+                                <p class="text-xs text-gray-400">Set FACEBOOK_APP_ID_BUSINESS in .env to enable</p>
+                            @endif
+                        </div>
+                    </div>
+                    @if(config('services.facebook.business_app_id'))
+                        <a href="{{ route('auth.facebook.redirect') }}"
+                           class="text-xs font-medium text-white bg-blue-600 hover:bg-blue-700 px-3 py-1.5 rounded-lg transition">
+                            Connect Facebook Page
+                        </a>
+                    @endif
+                </div>
+            @endif
 
         </div>
     </div>
