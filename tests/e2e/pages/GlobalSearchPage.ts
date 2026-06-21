@@ -10,9 +10,14 @@ export class GlobalSearchPage {
     }
 
     async search(text: string) {
-        const lw = this.page.waitForResponse('**/livewire/update');
+        const responseWaiter = text.length >= 2
+            ? this.page.waitForResponse(
+                r => r.url().includes('/livewire') && r.status() === 200,
+              )
+            : Promise.resolve(null);
+
         await this.searchInput.fill(text);
-        await lw;
+        await responseWaiter;
     }
 
     moduleHeader(name: string): Locator {
