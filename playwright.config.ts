@@ -32,7 +32,7 @@ export default defineConfig({
     ],
 
     webServer: {
-        command: 'php artisan serve --host=127.0.0.1 --port=8001',
+        command: 'APP_ENV=e2e php artisan config:clear --quiet && php artisan serve --host=127.0.0.1 --port=8001',
         url: BASE_URL,
         reuseExistingServer: true,
         timeout: 300_000,

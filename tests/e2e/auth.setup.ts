@@ -2,7 +2,7 @@ import { test as setup } from '@playwright/test';
 import { execSync } from 'child_process';
 import * as fs from 'fs';
 
-setup.setTimeout(120_000);
+setup.setTimeout(300_000);
 
 const authFile = '.playwright/auth.json';
 

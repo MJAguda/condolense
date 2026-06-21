@@ -21,6 +21,7 @@ class E2ESeeder extends Seeder
         ]);
 
         $buyerPost = Post::factory()->buyer()->for($user)->create([
+            'author_name' => 'SearchableUser',
             'content' => 'Looking for a 2BR condo in BGC, budget 5M-8M. Moving in by Q1 2026.',
             'ai_locations' => ['BGC'],
             'ai_unit_type' => '2br',
