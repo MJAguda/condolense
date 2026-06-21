@@ -89,6 +89,19 @@ new class extends Component
     }
 
     #[Computed]
+    public function byPage(): array
+    {
+        return Post::where('user_id', auth()->id())
+            ->where('source', 'facebook')
+            ->whereNotNull('page_name')
+            ->selectRaw('page_name, count(*) as count')
+            ->groupBy('page_name')
+            ->orderByDesc('count')
+            ->pluck('count', 'page_name')
+            ->toArray();
+    }
+
+    #[Computed]
     public function followUpPriorities(): Collection
     {
         return Lead::where('user_id', auth()->id())
@@ -484,38 +497,23 @@ new class extends Component
                     @endforeach
                 </div>
 
-                {{-- Platform breakdown --}}
-                <div class="border-t border-gray-100 pt-4">
-                    <p class="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-3">By Platform</p>
-                    @php
-                        $platformMeta = [
-                            'facebook' => ['label' => 'Facebook', 'logo' => '/logos/facebook.png'],
-                            'form'     => ['label' => 'Form',     'logo' => null],
-                        ];
-                    @endphp
-                    <div class="space-y-2">
-                        @foreach($platformMeta as $key => $meta)
-                            @php
-                                $count = $this->postStats['by_source'][$key] ?? 0;
-                                $lastAt = $this->postStats['last_pull_per_source'][$key] ?? null;
-                            @endphp
-                            @if($count > 0)
+                {{-- By Page breakdown --}}
+                @if(!empty($this->byPage))
+                    <div class="border-t border-gray-100 pt-4">
+                        <p class="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-3">By Page</p>
+                        <div class="space-y-2">
+                            @foreach($this->byPage as $pageName => $count)
                                 <div class="flex items-center justify-between">
                                     <div class="flex items-center gap-2">
-                                        @if($meta['logo'])
-                                            <img src="{{ $meta['logo'] }}" width="14" height="14" alt="">
-                                        @endif
-                                        <span class="text-sm text-gray-600">{{ $meta['label'] }}</span>
-                                        @if($lastAt)
-                                            <span class="text-xs text-gray-400">· {{ \Carbon\Carbon::parse($lastAt)->diffForHumans() }}</span>
-                                        @endif
+                                        <img src="/logos/facebook.png" width="14" height="14" alt="">
+                                        <span class="text-sm text-gray-600">{{ $pageName }}</span>
                                     </div>
                                     <span class="text-sm font-bold text-gray-800">{{ $count }}</span>
                                 </div>
-                            @endif
-                        @endforeach
+                            @endforeach
+                        </div>
                     </div>
-                </div>
+                @endif
             @endif
         </div>
     </div>

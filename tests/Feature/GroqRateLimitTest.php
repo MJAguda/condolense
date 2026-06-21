@@ -3,6 +3,7 @@
 use App\Actions\ClassifyPostAction;
 use App\Actions\HandleFacebookFeedWebhookAction;
 use App\Exceptions\GroqRateLimitException;
+use App\Models\FacebookPage;
 use App\Models\Post;
 use App\Models\User;
 use App\Services\GroqService;
@@ -50,9 +51,11 @@ test('classify throws RuntimeException for other api errors', function () {
 
 describe('HandleFacebookFeedWebhookAction rate limiting', function () {
     beforeEach(function () {
-        User::factory()->create([
-            'facebook_page_id' => 'page_123',
-            'facebook_page_access_token' => 'fake-page-token',
+        $user = User::factory()->create();
+        FacebookPage::factory()->create([
+            'user_id' => $user->id,
+            'page_id' => 'page_123',
+            'page_access_token' => 'fake-page-token',
         ]);
 
         $this->entry = [

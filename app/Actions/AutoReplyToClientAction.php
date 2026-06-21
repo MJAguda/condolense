@@ -2,9 +2,9 @@
 
 namespace App\Actions;
 
+use App\Models\FacebookPage;
 use App\Models\MessengerThread;
 use App\Models\Unit;
-use App\Models\User;
 use App\Services\FacebookService;
 use Illuminate\Support\Str;
 
@@ -15,9 +15,10 @@ class AutoReplyToClientAction
         private FacebookService $facebook,
     ) {}
 
-    public function execute(MessengerThread $thread, User $agent): void
+    public function execute(MessengerThread $thread, FacebookPage $facebookPage): void
     {
-        $linkedUnit = $this->findLinkedUnit($thread, $agent) ?? $this->detectUnitFromMessage($thread, $agent);
+        $linkedUnit = $this->findLinkedUnit($thread, $facebookPage->user_id)
+            ?? $this->detectUnitFromMessage($thread, $facebookPage->user_id);
 
         if ($linkedUnit) {
             $reply = $this->answer->execute($thread, $linkedUnit);
@@ -29,15 +30,15 @@ class AutoReplyToClientAction
         }
 
         $this->facebook->sendMessage(
-            pageAccessToken: $agent->facebook_page_access_token,
+            pageAccessToken: $facebookPage->page_access_token,
             recipientId: $thread->sender_id,
             text: $reply,
         );
     }
 
-    private function findLinkedUnit(MessengerThread $thread, User $agent): ?Unit
+    private function findLinkedUnit(MessengerThread $thread, int $userId): ?Unit
     {
-        return MessengerThread::where('user_id', $agent->id)
+        return MessengerThread::where('user_id', $userId)
             ->where('sender_id', $thread->sender_id)
             ->whereNotNull('unit_id')
             ->with('unit.project')
@@ -46,11 +47,11 @@ class AutoReplyToClientAction
             ?->unit;
     }
 
-    private function detectUnitFromMessage(MessengerThread $thread, User $agent): ?Unit
+    private function detectUnitFromMessage(MessengerThread $thread, int $userId): ?Unit
     {
         $message = Str::lower($thread->message);
 
-        $units = Unit::whereHas('project', fn ($q) => $q->where('user_id', $agent->id))
+        $units = Unit::whereHas('project', fn ($q) => $q->where('user_id', $userId))
             ->with('project')
             ->get();
 
