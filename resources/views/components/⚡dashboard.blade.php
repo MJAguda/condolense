@@ -361,7 +361,7 @@ new class extends Component
                         });
                     }
                 }" x-init="init()">
-                    <div style="height:200px; position:relative;">
+                    <div style="height:400px; position:relative;">
                         <canvas x-ref="canvas"></canvas>
                     </div>
                 </div>
