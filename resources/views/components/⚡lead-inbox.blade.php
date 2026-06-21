@@ -3,12 +3,19 @@
 use App\Models\Lead;
 use App\Models\Post;
 use Livewire\Attributes\Computed;
+use Livewire\Attributes\Url;
 use Livewire\Component;
 use Livewire\WithPagination;
 
 new class extends Component
 {
     use WithPagination;
+
+    #[Url]
+    public ?int $lead = null;
+
+    #[Url]
+    public string $tab = 'all';
 
     public string $signal = 'buyer';
 
@@ -24,34 +31,70 @@ new class extends Component
 
     public string $urgency = '';
 
+    public function updatedTab(): void
+    {
+        $this->lead = null;
+        $this->resetPage();
+    }
+
     public function updatedSignal(): void
     {
+        $this->lead = null;
         $this->resetPage();
     }
 
     public function updatedFilter(): void
     {
+        $this->lead = null;
         $this->resetPage();
     }
 
     public function updatedMinScore(): void
     {
+        $this->lead = null;
         $this->resetPage();
     }
 
     public function updatedLocation(): void
     {
+        $this->lead = null;
         $this->resetPage();
     }
 
     public function updatedUnitType(): void
     {
+        $this->lead = null;
         $this->resetPage();
     }
 
     public function updatedUrgency(): void
     {
+        $this->lead = null;
         $this->resetPage();
+    }
+
+    public function clearLeadFocus(): void
+    {
+        $this->lead = null;
+        $this->resetPage();
+    }
+
+    #[Computed]
+    public function stats(): array
+    {
+        $row = Lead::where('user_id', auth()->id())
+            ->selectRaw('
+                count(*) as total,
+                sum(case when temperature = ? then 1 else 0 end) as hot,
+                sum(case when follow_up_at is not null and follow_up_at < ? then 1 else 0 end) as overdue
+            ', ['hot', now()->startOfDay()->toDateTimeString()])
+            ->first();
+
+        return [
+            'total' => (int) ($row?->total ?? 0),
+            'hot' => (int) ($row?->hot ?? 0),
+            'overdue' => (int) ($row?->overdue ?? 0),
+        ];
     }
 
     #[Computed]
@@ -71,14 +114,28 @@ new class extends Component
     public function leads()
     {
         $query = Lead::where('user_id', auth()->id())
-            ->with(['latestPost', 'posts' => fn ($q) => $q->orderBy('posted_at')])
-            ->whereHas('posts', function ($q) {
-                $q->when($this->signal !== 'all', fn ($q2) => $q2->where('ai_signal', $this->signal))
-                    ->where('ai_score', '>=', (int) $this->minScore)
-                    ->when($this->location, fn ($q2) => $q2->whereJsonContains('ai_locations', $this->location))
-                    ->when($this->unitType, fn ($q2) => $q2->where('ai_unit_type', $this->unitType))
-                    ->when($this->urgency, fn ($q2) => $q2->where('ai_urgency', $this->urgency));
-            })
+            ->with(['latestPost', 'posts' => fn ($q) => $q->orderBy('posted_at')]);
+
+        if ($this->lead) {
+            return $query->where('id', $this->lead)->paginate(10);
+        }
+
+        match ($this->tab) {
+            'hot' => $query->where('temperature', 'hot'),
+            'due_today' => $query->whereNotNull('follow_up_at')
+                ->whereBetween('follow_up_at', [now()->startOfDay(), now()->endOfDay()]),
+            'overdue' => $query->whereNotNull('follow_up_at')
+                ->where('follow_up_at', '<', now()->startOfDay()),
+            default => null,
+        };
+
+        $query->whereHas('posts', function ($q) {
+            $q->when($this->signal !== 'all', fn ($q2) => $q2->where('ai_signal', $this->signal))
+                ->where('ai_score', '>=', (int) $this->minScore)
+                ->when($this->location, fn ($q2) => $q2->whereJsonContains('ai_locations', $this->location))
+                ->when($this->unitType, fn ($q2) => $q2->where('ai_unit_type', $this->unitType))
+                ->when($this->urgency, fn ($q2) => $q2->where('ai_urgency', $this->urgency));
+        })
             ->when($this->filter !== 'all', fn ($q) => $q->where('status', $this->filter));
 
         return $this->sortBy === 'score'
@@ -94,6 +151,37 @@ new class extends Component
 ?>
 
 <div>
+    {{-- Single-lead focus banner --}}
+    @if($lead)
+        <div class="flex items-center justify-between mb-4 px-4 py-2.5 rounded-lg text-sm" style="background:#FEF3C7;border:1px solid #FCD34D;color:#92400E;">
+            <span>Showing lead from notification.</span>
+            <button wire:click="clearLeadFocus" class="font-medium underline hover:no-underline" style="color:#92400E;">Show all leads</button>
+        </div>
+    @endif
+
+    {{-- Stat chips --}}
+    <div class="flex gap-3 mb-4">
+        <span class="inline-flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-full bg-gray-100 text-gray-600">
+            Total <strong>{{ $this->stats['total'] }}</strong>
+        </span>
+        <span class="inline-flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-full" style="background:#fee2e2;color:#991b1b;">
+            🔴 Hot <strong>{{ $this->stats['hot'] }}</strong>
+        </span>
+        <span class="inline-flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-full" style="background:#fef3c4;color:#92400e;">
+            Overdue <strong>{{ $this->stats['overdue'] }}</strong>
+        </span>
+    </div>
+
+    {{-- Triage tabs --}}
+    <div class="flex rounded-lg border border-gray-200 overflow-hidden text-sm mb-4 w-fit">
+        @foreach(['all' => 'All', 'hot' => '🔴 Hot', 'due_today' => 'Due Today', 'overdue' => 'Overdue'] as $value => $label)
+            <button wire:click="$set('tab', '{{ $value }}')"
+                    class="px-4 py-2 transition {{ $tab === $value ? 'bg-indigo-600 text-white' : 'bg-white text-gray-600 hover:bg-gray-50' }}">
+                {{ $label }}
+            </button>
+        @endforeach
+    </div>
+
     {{-- Filters --}}
     <div class="flex flex-wrap gap-3 mb-4 items-center">
         <div class="flex rounded-lg border border-gray-200 overflow-hidden text-sm">
@@ -150,7 +238,6 @@ new class extends Component
             <option value="score">By Score</option>
             <option value="recent">Most Recent</option>
         </select>
-
     </div>
 
     {{-- Active filter chips --}}
