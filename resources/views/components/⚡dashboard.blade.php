@@ -4,6 +4,7 @@ use App\Models\Lead;
 use App\Models\Post;
 use App\Models\Unit;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Livewire\Attributes\Computed;
 use Livewire\Component;
@@ -14,29 +15,54 @@ new class extends Component
     public function postStats(): array
     {
         $userId = auth()->id();
-        $sevenDaysAgo = now()->subDays(7);
 
-        return [
-            'total_buyer' => Post::where('user_id', $userId)->where('ai_signal', 'buyer')->count(),
-            'buyer_last_7d' => Post::where('user_id', $userId)->where('ai_signal', 'buyer')->where('created_at', '>=', $sevenDaysAgo)->count(),
-            'unread_buyer' => Lead::where('user_id', $userId)->whereNull('read_at')->count(),
-            'by_signal' => Post::where('user_id', $userId)->selectRaw('ai_signal, count(*) as count')->groupBy('ai_signal')->pluck('count', 'ai_signal'),
-            'by_source' => Post::where('user_id', $userId)->selectRaw('source, count(*) as count')->groupBy('source')->pluck('count', 'source'),
-            'last_pull_per_source' => Post::where('user_id', $userId)->selectRaw('source, max(created_at) as last_at')->groupBy('source')->pluck('last_at', 'source'),
-        ];
+        return Cache::remember("dashboard:post:{$userId}", 300, function () use ($userId) {
+            $sevenDaysAgo = now()->subDays(7)->toDateTimeString();
+
+            $signalRows = Post::where('user_id', $userId)
+                ->selectRaw('ai_signal, count(*) as total, sum(case when created_at >= ? then 1 else 0 end) as last_7d', [$sevenDaysAgo])
+                ->groupBy('ai_signal')
+                ->get()
+                ->keyBy('ai_signal');
+
+            $sourceRows = Post::where('user_id', $userId)
+                ->selectRaw('source, count(*) as total, max(created_at) as last_at')
+                ->groupBy('source')
+                ->get();
+
+            return [
+                'total_buyer' => (int) ($signalRows->get('buyer')?->total ?? 0),
+                'buyer_last_7d' => (int) ($signalRows->get('buyer')?->last_7d ?? 0),
+                'by_signal' => $signalRows->pluck('total', 'ai_signal'),
+                'by_source' => $sourceRows->pluck('total', 'source'),
+                'last_pull_per_source' => $sourceRows->pluck('last_at', 'source'),
+            ];
+        });
     }
 
     #[Computed]
     public function leadStats(): array
     {
         $userId = auth()->id();
+        $sevenDaysAgo = now()->subDays(7)->toDateTimeString();
+        $startOfDay = now()->startOfDay()->toDateTimeString();
+
+        $rows = Lead::where('user_id', $userId)
+            ->selectRaw('
+                status,
+                count(*) as count,
+                sum(case when drafted_at >= ? then 1 else 0 end) as drafts,
+                sum(case when follow_up_at is not null and follow_up_at < ? then 1 else 0 end) as overdue
+            ', [$sevenDaysAgo, $startOfDay])
+            ->groupBy('status')
+            ->get();
 
         return [
-            'total' => Lead::where('user_id', $userId)->count(),
-            'by_status' => Lead::where('user_id', $userId)->selectRaw('status, count(*) as count')->groupBy('status')->pluck('count', 'status'),
-            'drafts_last_7d' => Lead::where('user_id', $userId)->whereNotNull('drafted_at')->where('drafted_at', '>=', now()->subDays(7))->count(),
-            'overdue_followups' => Lead::where('user_id', $userId)->whereNotNull('follow_up_at')->where('follow_up_at', '<', now()->startOfDay())->count(),
-            'converted' => Lead::where('user_id', $userId)->where('status', 'converted')->count(),
+            'total' => $rows->sum('count'),
+            'converted' => (int) ($rows->firstWhere('status', 'converted')?->count ?? 0),
+            'drafts_last_7d' => $rows->sum('drafts'),
+            'overdue_followups' => $rows->sum('overdue'),
+            'by_status' => $rows->pluck('count', 'status'),
         ];
     }
 
@@ -45,14 +71,26 @@ new class extends Component
     {
         $userId = auth()->id();
 
-        $base = Unit::join('projects', 'projects.id', '=', 'units.project_id')
-            ->where('projects.user_id', $userId);
+        return Cache::remember("dashboard:units:{$userId}", 300, function () use ($userId) {
+            $base = Unit::join('projects', 'projects.id', '=', 'units.project_id')
+                ->where('projects.user_id', $userId);
 
-        return [
-            'total' => (clone $base)->count(),
-            'by_status' => (clone $base)->selectRaw('units.status, count(*) as count')->groupBy('units.status')->pluck('count', 'status'),
-            'by_type' => (clone $base)->selectRaw('units.unit_type, count(*) as count')->groupBy('units.unit_type')->pluck('count', 'unit_type'),
-        ];
+            $byStatus = (clone $base)
+                ->selectRaw('units.status, count(*) as count')
+                ->groupBy('units.status')
+                ->pluck('count', 'status');
+
+            $byType = (clone $base)
+                ->selectRaw('units.unit_type, count(*) as count')
+                ->groupBy('units.unit_type')
+                ->pluck('count', 'unit_type');
+
+            return [
+                'total' => $byStatus->sum(),
+                'by_status' => $byStatus,
+                'by_type' => $byType,
+            ];
+        });
     }
 
     #[Computed]
@@ -60,45 +98,49 @@ new class extends Component
     {
         $userId = auth()->id();
 
-        $base = Unit::join('projects', 'projects.id', '=', 'units.project_id')
-            ->where('projects.user_id', $userId)
-            ->where('units.status', 'sold');
+        return Cache::remember("dashboard:sales:{$userId}", 300, function () use ($userId) {
+            $base = Unit::join('projects', 'projects.id', '=', 'units.project_id')
+                ->where('projects.user_id', $userId)
+                ->where('units.status', 'sold');
 
-        $driver = DB::connection()->getDriverName();
-        $dateFn = $driver === 'sqlite'
-            ? "strftime('%Y-%m', units.updated_at)"
-            : "DATE_FORMAT(units.updated_at, '%Y-%m')";
+            $driver = DB::connection()->getDriverName();
+            $dateFn = $driver === 'sqlite'
+                ? "strftime('%Y-%m', units.updated_at)"
+                : "DATE_FORMAT(units.updated_at, '%Y-%m')";
 
-        $monthlySales = (clone $base)
-            ->selectRaw("{$dateFn} as month, SUM(units.total_contract_price) as total")
-            ->groupByRaw($dateFn)
-            ->orderBy('month')
-            ->get()->pluck('total', 'month')->toArray();
+            $monthlySales = (clone $base)
+                ->selectRaw("{$dateFn} as month, SUM(units.total_contract_price) as total")
+                ->groupByRaw($dateFn)
+                ->orderBy('month')
+                ->get()->pluck('total', 'month')->toArray();
 
-        $byProject = (clone $base)
-            ->selectRaw('projects.name as project_name, SUM(units.total_contract_price) as total')
-            ->groupBy('projects.name')
-            ->orderByDesc('total')
-            ->get()->pluck('total', 'project_name')->toArray();
+            $byProject = (clone $base)
+                ->selectRaw('projects.name as project_name, SUM(units.total_contract_price) as total')
+                ->groupBy('projects.name')
+                ->orderByDesc('total')
+                ->get()->pluck('total', 'project_name')->toArray();
 
-        return [
-            'total_sales' => (clone $base)->sum('units.total_contract_price'),
-            'monthly_sales' => $monthlySales,
-            'by_project' => $byProject,
-        ];
+            return [
+                'total_sales' => array_sum($byProject),
+                'monthly_sales' => $monthlySales,
+                'by_project' => $byProject,
+            ];
+        });
     }
 
     #[Computed]
     public function byPage(): array
     {
-        return Post::where('user_id', auth()->id())
+        $userId = auth()->id();
+
+        return Cache::remember("dashboard:bypage:{$userId}", 300, fn () => Post::where('user_id', $userId)
             ->where('source', 'facebook')
             ->whereNotNull('page_name')
             ->selectRaw('page_name, count(*) as count')
             ->groupBy('page_name')
             ->orderByDesc('count')
             ->pluck('count', 'page_name')
-            ->toArray();
+            ->toArray());
     }
 
     #[Computed]
