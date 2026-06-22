@@ -3,6 +3,7 @@
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
+use Sentry\Laravel\Integration;
 
 if (($_SERVER['APP_ENV'] ?? getenv('APP_ENV') ?? '') === 'e2e') {
     $e2eEnv = parse_ini_file(dirname(__DIR__).'/.env.e2e');
@@ -26,5 +27,5 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->validateCsrfTokens(except: ['webhook/facebook']);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
-        //
+        Integration::handles($exceptions);
     })->create();
