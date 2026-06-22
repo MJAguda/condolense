@@ -26,6 +26,7 @@ Route::middleware('guest')->group(function () {
 Route::get('/auth/facebook/login/callback', [AuthController::class, 'facebookLoginCallback'])->name('auth.facebook.login.callback');
 
 Route::get('/privacy', fn () => view('privacy'))->name('privacy');
+Route::get('/data-deletion', fn () => view('data-deletion'))->name('data-deletion');
 
 Route::middleware('auth')->group(function () {
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
