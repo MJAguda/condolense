@@ -23,7 +23,7 @@
                 <div class="bg-gray-50 border border-gray-200 rounded-lg p-5 mb-4 space-y-3">
                     <div>
                         <p class="text-xs text-gray-500 uppercase tracking-wide mb-1">Email</p>
-                        <p class="font-mono font-medium">mark.jayson.aguda@gmail.com</p>
+                        <p class="font-mono font-medium">condolense.realestate@gmail.com</p>
                     </div>
                     <div>
                         <p class="text-xs text-gray-500 uppercase tracking-wide mb-1">Subject line</p>
