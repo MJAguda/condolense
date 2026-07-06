@@ -2,7 +2,36 @@
 
 > *"We mourn bad leads so you don't have to."*
 
+[![CI](https://github.com/MJAguda/condolense/actions/workflows/ci.yml/badge.svg)](https://github.com/MJAguda/condolense/actions/workflows/ci.yml)
+[![PHP](https://img.shields.io/badge/PHP-8.4-777BB4?logo=php&logoColor=white)](https://www.php.net/)
+[![Laravel](https://img.shields.io/badge/Laravel-12.x-FF2D20?logo=laravel&logoColor=white)](https://laravel.com/)
+[![Livewire](https://img.shields.io/badge/Livewire-4.x-4E56A6?logo=livewire&logoColor=white)](https://livewire.laravel.com/)
+[![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-4.x-06B6D4?logo=tailwindcss&logoColor=white)](https://tailwindcss.com/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
+
 An AI-powered condo buyer lead finder for real estate agents in Metro Manila. CondoLense scans social media posts from Reddit, Telegram, and Facebook, classifies buyer signals with Groq AI, scores leads 0–100, and drafts personalized outreach messages in the buyer's own language — all in one inbox.
+
+---
+
+## Table of Contents
+
+- [Stack](#stack)
+- [Features](#features)
+- [Local Development](#local-development)
+- [Key Commands](#key-commands)
+- [Environment Variables](#environment-variables)
+- [Production Deployment (EC2)](#production-deployment-ec2)
+
+---
+
+## Features
+
+- 🔍 **Multi-platform capture** — pulls buyer posts from Reddit, Telegram, and Facebook Pages
+- 🤖 **AI classification** — Groq (`llama-3.3-70b-versatile`) scores buyer intent 0–100 and extracts budget/location signals
+- ✍️ **Personalized outreach** — drafts messages that mirror the agent's own tone, in the buyer's language
+- 🏢 **Unit matching** — matches classified leads against an agent's own project/unit inventory
+- 💬 **Messenger auto-reply** — answers buyer questions using unit contract context
+- 📊 **Sales tracking** — TCP, commission, and incentive tracking once a lead converts
 
 ---
 
